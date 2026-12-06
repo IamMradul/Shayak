@@ -36,17 +36,25 @@ function buildSchemeCard(item, checkedDocs, onToggleDoc, t) {
     'aria-labelledby': `scheme-title-${scheme.id}`,
   });
 
+  const stateLabel =
+    scheme.scope === 'state'
+      ? t(`options.state.${scheme.state}`) || humanizeSlug(scheme.state)
+      : '';
+
   const scopeText =
     scheme.scope === 'state'
-      ? `${t('results.scope.state')} (${humanizeSlug(scheme.state)})`
+      ? `${t('results.scope.state')} (${stateLabel})`
       : t('results.scope.central');
+
+  const localizedName = t(`schemes.${scheme.id}.name`) || scheme.name;
+  const localizedBenefit = t(`schemes.${scheme.id}.benefit`) || scheme.benefit;
 
   const header = el('div', { className: 'scheme-top' }, [
     el('div', {}, [
       el('h3', {
         id: `scheme-title-${scheme.id}`,
         className: 'scheme-title',
-        text: scheme.name,
+        text: localizedName,
       }),
       el('div', { className: 'badge-row' }, [
         buildStatusBadge(status, t),
@@ -61,7 +69,7 @@ function buildSchemeCard(item, checkedDocs, onToggleDoc, t) {
 
   const benefitSection = el('div', { className: 'scheme-section' }, [
     el('h4', { text: t('results.benefitHeading') }),
-    el('p', { text: scheme.benefit }),
+    el('p', { text: localizedBenefit }),
   ]);
 
   const whyItems = [];

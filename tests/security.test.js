@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
-import { resolve, dirname } from 'node:path';
+import { resolve, dirname, posix as pathPosix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { createAppServer, resolveSafePath } from '../server.js';
@@ -30,42 +30,114 @@ describe('Security and safe rendering checks', () => {
     }
   });
 
-  it('blocks path traversal and hidden dotfiles in resolveSafePath', () => {
+  it('blocks path traversal, private root files, tests/, and hidden dotfiles', async () => {
     assert.equal(resolveSafePath('/../.env'), null);
     assert.equal(resolveSafePath('/%2e%2e/package.json'), null);
     assert.equal(resolveSafePath('/.git/config'), null);
     assert.equal(resolveSafePath('/.env'), null);
     assert.equal(resolveSafePath('/server.js'), null);
+    assert.equal(resolveSafePath('/package.json'), null);
+    assert.equal(resolveSafePath('/tests/engine.test.js'), null);
+    assert.equal(resolveSafePath('/data/notes.txt'), null);
     assert.ok(resolveSafePath('/'));
     assert.ok(resolveSafePath('/ui/app.js'));
     assert.ok(resolveSafePath('/data/schemes.json'));
     assert.ok(resolveSafePath('/data/schema.js'));
-  });
+    assert.ok(resolveSafePath('/i18n/en.json'));
 
-  it('serves all client ES modules and CSS referenced by the UI with HTTP 200', async () => {
     const server = createAppServer();
     await new Promise((resolvePromise) => server.listen(0, '127.0.0.1', resolvePromise));
     const address = server.address();
     const baseUrl = `http://127.0.0.1:${address.port}`;
 
-    const clientPaths = [
-      '/',
-      '/ui/styles.css',
-      '/ui/app.js',
-      '/ui/dom.js',
-      '/ui/wizard.js',
-      '/ui/results.js',
-      '/engine/validator.js',
-      '/engine/evaluator.js',
-      '/engine/ranker.js',
-      '/data/schema.js',
-      '/data/schemes.json',
+    const blockedPaths = [
+      '/server.js',
+      '/package.json',
+      '/.env',
+      '/tests/',
+      '/tests/engine.test.js',
+      '/ui/../.env',
+      '/../package.json',
+      '/%2e%2e/package.json',
     ];
 
     try {
-      for (const p of clientPaths) {
+      for (const p of blockedPaths) {
         const res = await fetch(`${baseUrl}${p}`);
-        assert.equal(res.status, 200, `Expected 200 for ${p}, got ${res.status}`);
+        assert.ok(
+          res.status === 403 || res.status === 404,
+          `Expected 403 or 404 for blocked path ${p}, got ${res.status}`
+        );
+      }
+    } finally {
+      await new Promise((resolvePromise) => server.close(resolvePromise));
+    }
+  });
+
+  it('discovers all HTML/JS/CSS assets dynamically and verifies HTTP 200', async () => {
+    const html = readFileSync(resolve(ROOT, 'index.html'), 'utf8');
+    const discovered = new Set(['/']);
+
+    const tagAttrRe = /<(?:script|link)\b[^>]*(?:src|href)=["']([^"']+)["'][^>]*>/gi;
+    const entryScripts = [];
+    for (const match of html.matchAll(tagAttrRe)) {
+      const urlPath = '/' + match[1].replace(/^\.\//, '');
+      discovered.add(urlPath);
+      if (urlPath.endsWith('.js')) {
+        entryScripts.push(urlPath);
+      }
+    }
+
+    const queue = [...entryScripts];
+    const visited = new Set();
+    const importRe =
+      /(?:import\s+(?:[^'"]*?\s+from\s+)?|import\s*\()\s*['"]([^'"]+)['"]/g;
+
+    while (queue.length > 0) {
+      const current = queue.shift();
+      if (visited.has(current)) {
+        continue;
+      }
+      visited.add(current);
+
+      const diskPath = resolve(ROOT, current.slice(1));
+      const source = readFileSync(diskPath, 'utf8');
+      const currentDir = dirname(current);
+
+      for (const match of source.matchAll(importRe)) {
+        const spec = match[1];
+        if (!spec.startsWith('.')) {
+          continue;
+        }
+        const resolvedUrl = pathPosix.normalize(pathPosix.join(currentDir, spec));
+        discovered.add(resolvedUrl);
+        if (resolvedUrl.endsWith('.js') && !visited.has(resolvedUrl)) {
+          queue.push(resolvedUrl);
+        }
+      }
+    }
+
+    const server = createAppServer();
+    await new Promise((resolvePromise) => server.listen(0, '127.0.0.1', resolvePromise));
+    const address = server.address();
+    const baseUrl = `http://127.0.0.1:${address.port}`;
+
+    try {
+      assert.ok(
+        discovered.has('/ui/app.js'),
+        'Should discover /ui/app.js from index.html'
+      );
+      assert.ok(
+        discovered.has('/data/schema.js'),
+        'Should discover /data/schema.js from ES imports'
+      );
+      for (const p of discovered) {
+        const res = await fetch(`${baseUrl}${p}`);
+        assert.equal(
+          res.status,
+          200,
+          `Expected 200 for discovered asset ${p}, got ${res.status}`
+        );
       }
     } finally {
       await new Promise((resolvePromise) => server.close(resolvePromise));

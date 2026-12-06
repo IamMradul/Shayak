@@ -31,14 +31,8 @@ const SECURITY_HEADERS = Object.freeze({
   'Permissions-Policy': 'geolocation=(), camera=(), microphone=()',
 });
 
-const ALLOWED_STATIC_PREFIXES = [
-  '/index.html',
-  '/ui/',
-  '/engine/',
-  '/data/schemes.json',
-  '/data/schema.js',
-  '/i18n/',
-];
+const ALLOWED_STATIC_DIRS = ['/ui/', '/engine/', '/data/', '/i18n/'];
+const ALLOWED_EXTENSIONS = new Set(['.html', '.css', '.js', '.json']);
 
 /**
  * Sends a response with standard security headers.
@@ -79,10 +73,11 @@ export function resolveSafePath(requestPathname) {
     return null;
   }
 
-  const isAllowed = ALLOWED_STATIC_PREFIXES.some((prefix) =>
-    prefix.endsWith('/') ? normalizedUrl.startsWith(prefix) : normalizedUrl === prefix
-  );
-  if (!isAllowed) {
+  const isIndex = normalizedUrl === '/index.html';
+  const inAllowedDir = ALLOWED_STATIC_DIRS.some((dir) => normalizedUrl.startsWith(dir));
+  const ext = path.extname(normalizedUrl).toLowerCase();
+
+  if (!isIndex && (!inAllowedDir || !ALLOWED_EXTENSIONS.has(ext))) {
     return null;
   }
 
