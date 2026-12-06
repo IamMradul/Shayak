@@ -4,7 +4,11 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { resolve, dirname, posix as pathPosix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import handleRequest, { createAppServer, resolveSafePath } from '../server.js';
+import handleRequest, {
+  TRACED_ASSET_PATHS,
+  createAppServer,
+  resolveSafePath,
+} from '../server.js';
 import { answerQuestionFromSchemes } from '../engine/qa.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -154,6 +158,12 @@ describe('Security and safe rendering checks', () => {
         'Should discover /data/schema.js from ES imports'
       );
       for (const p of discovered) {
+        if (p !== '/') {
+          assert.ok(
+            Object.hasOwn(TRACED_ASSET_PATHS, p),
+            `Discovered asset ${p} must be registered in TRACED_ASSET_PATHS for serverless bundling`
+          );
+        }
         const res = await fetch(`${baseUrl}${p}`);
         assert.equal(
           res.status,

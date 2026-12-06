@@ -37,6 +37,27 @@ const SECURITY_HEADERS = Object.freeze({
 const ALLOWED_STATIC_DIRS = ['/ui/', '/engine/', '/data/', '/i18n/'];
 const ALLOWED_EXTENSIONS = new Set(['.html', '.css', '.js', '.json']);
 
+// Literal path.join(__dirname, ...) entries ensure Vercel's Node File Tracer (@vercel/nft)
+// bundles every client asset alongside server.js and api/index.js.
+export const TRACED_ASSET_PATHS = Object.freeze({
+  '/index.html': path.join(__dirname, 'index.html'),
+  '/ui/styles.css': path.join(__dirname, 'ui', 'styles.css'),
+  '/ui/app.js': path.join(__dirname, 'ui', 'app.js'),
+  '/ui/dom.js': path.join(__dirname, 'ui', 'dom.js'),
+  '/ui/wizard.js': path.join(__dirname, 'ui', 'wizard.js'),
+  '/ui/results.js': path.join(__dirname, 'ui', 'results.js'),
+  '/engine/validator.js': path.join(__dirname, 'engine', 'validator.js'),
+  '/engine/evaluator.js': path.join(__dirname, 'engine', 'evaluator.js'),
+  '/engine/ranker.js': path.join(__dirname, 'engine', 'ranker.js'),
+  '/engine/qa.js': path.join(__dirname, 'engine', 'qa.js'),
+  '/data/schema.js': path.join(__dirname, 'data', 'schema.js'),
+  '/data/schemes.json': path.join(__dirname, 'data', 'schemes.json'),
+  '/i18n/loader.js': path.join(__dirname, 'i18n', 'loader.js'),
+  '/i18n/en.json': path.join(__dirname, 'i18n', 'en.json'),
+  '/i18n/hi.json': path.join(__dirname, 'i18n', 'hi.json'),
+  '/i18n/pa.json': path.join(__dirname, 'i18n', 'pa.json'),
+});
+
 /**
  * Sends a response with standard security headers.
  * @param {http.ServerResponse} res
@@ -82,6 +103,13 @@ export function resolveSafePath(requestPathname) {
 
   if (!isIndex && (!inAllowedDir || !ALLOWED_EXTENSIONS.has(ext))) {
     return null;
+  }
+
+  if (
+    Object.hasOwn(TRACED_ASSET_PATHS, normalizedUrl) &&
+    existsSync(TRACED_ASSET_PATHS[normalizedUrl])
+  ) {
+    return TRACED_ASSET_PATHS[normalizedUrl];
   }
 
   const candidate = path.resolve(ROOT_DIR, `.${normalizedUrl}`);
