@@ -1,0 +1,19 @@
+{
+  "name": "sahayak",
+  "version": "1.0.0",
+  "description": "Sahayak — Government Scheme Navigator for citizens of India",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test tests/*.test.js",
+    "lint": "eslint .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "eslint": "^9.39.5",
+    "prettier": "^3.10.2"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
