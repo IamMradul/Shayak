@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'"
+    />
+    <title>Sahayak - Government Scheme Navigator</title>
+    <link rel="stylesheet" href="./ui/styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content" id="skip-link">Skip to main content</a>
+
+    <header class="site-header">
+      <div class="container header-inner">
+        <div class="brand-block">
+          <h1 class="site-title" id="app-title">Sahayak</h1>
+          <p class="site-subtitle" id="app-subtitle">
+            Find Indian government welfare schemes you may qualify for
+          </p>
+        </div>
+        <div class="lang-control">
+          <label for="lang-select" id="lang-label">Language</label>
+          <select id="lang-select" name="language">
+            <option value="en">English</option>
+            <option value="hi">हिन्दी (Hindi)</option>
+            <option value="pa">ਪੰਜਾਬੀ (Punjabi)</option>
+          </select>
+        </div>
+      </div>
+    </header>
+
+    <div class="disclaimer-bar" role="note" aria-labelledby="disclaimer-heading">
+      <div class="container">
+        <strong id="disclaimer-heading">Important notice:</strong>
+        <span id="disclaimer-text">
+          Sahayak gives guidance only, not an official approval. Your answers stay in your
+          browser memory and are never saved. Always verify final rules on the linked
+          official government website.
+        </span>
+      </div>
+    </div>
+
+    <main id="main-content" class="container main-shell" tabindex="-1">
+      <div id="sr-live" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+      <section
+        id="wizard-section"
+        class="card wizard-card"
+        aria-label="Eligibility questionnaire"
+      >
+        <div class="progress-wrap">
+          <p id="progress-label" class="progress-text">Question 1 of 8</p>
+          <div
+            class="progress-track"
+            role="progressbar"
+            aria-valuemin="1"
+            aria-valuemax="8"
+            aria-valuenow="1"
+            aria-labelledby="progress-label"
+            id="progress-bar"
+          >
+            <div class="progress-fill" id="progress-fill"></div>
+          </div>
+        </div>
+
+        <form id="wizard-form" novalidate>
+          <div id="question-container"></div>
+          <p id="question-error" class="error-text" role="alert" hidden></p>
+
+          <div class="wizard-actions">
+            <button type="button" id="btn-back" class="btn btn-secondary">Back</button>
+            <div class="wizard-actions-right">
+              <button type="button" id="btn-skip" class="btn btn-ghost">
+                Skip / Not sure
+              </button>
+              <button type="submit" id="btn-next" class="btn btn-primary">Next</button>
+            </div>
+          </div>
+        </form>
+      </section>
+
+      <section
+        id="results-section"
+        class="results-shell"
+        aria-label="Recommended schemes"
+        hidden
+      >
+        <div id="results-container"></div>
+      </section>
+
+      <section id="qa-section" class="card qa-card" aria-labelledby="qa-heading" hidden>
+        <h2 id="qa-heading">Ask a question about schemes</h2>
+        <p id="qa-hint" class="muted-text">
+          Answers use only verified scheme details stored in Sahayak.
+        </p>
+        <form id="qa-form" class="qa-form" novalidate>
+          <label for="qa-input" id="qa-label">Your question</label>
+          <div class="qa-row">
+            <input
+              type="text"
+              id="qa-input"
+              maxlength="500"
+              placeholder="Example: What documents are needed for PM-KISAN?"
+            />
+            <button type="submit" id="qa-submit" class="btn btn-primary">Ask</button>
+          </div>
+        </form>
+        <div
+          id="qa-answer"
+          class="qa-answer"
+          role="region"
+          aria-live="polite"
+          hidden
+        ></div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container">
+        <p id="footer-text">
+          Sahayak does not store personal details or connect to Aadhaar/bank systems.
+          Check each scheme's official portal for current dates and forms.
+        </p>
+      </div>
+    </footer>
+
+    <script type="module" src="./ui/app.js"></script>
+  </body>
+</html>
