@@ -18,13 +18,19 @@
       <div class="container header-inner">
         <div class="brand-row">
           <span class="brand-mark" aria-hidden="true">S</span>
-          <div class="brand-block">
-            <h1 class="site-title" id="app-title">Sahayak</h1>
-            <p class="site-subtitle" id="app-subtitle">
-              Find Indian government welfare schemes you may qualify for
-            </p>
-          </div>
+          <span class="site-title" id="app-title">Sahayak</span>
         </div>
+
+        <nav class="site-nav" aria-label="Primary">
+          <a href="#navigator-workspace" id="nav-navigator" class="nav-link"
+            >Eligibility Check</a
+          >
+          <a href="#how-it-works-card" id="nav-how-it-works" class="nav-link"
+            >How It Works</a
+          >
+          <a href="#footer-privacy" id="nav-privacy" class="nav-link">Privacy</a>
+        </nav>
+
         <div class="lang-control">
           <label for="lang-select" id="lang-label">Language</label>
           <select id="lang-select" name="language">
@@ -36,55 +42,144 @@
       </div>
     </header>
 
-    <div class="disclaimer-bar" role="note" aria-labelledby="disclaimer-heading">
-      <div class="container">
-        <strong id="disclaimer-heading">Important notice:</strong>
-        <span id="disclaimer-text">
-          Sahayak gives guidance only, not an official approval. Your answers stay in your
-          browser memory and are never saved. Always verify final rules on the linked
-          official government website.
-        </span>
+    <section class="hero-band" aria-labelledby="hero-headline">
+      <div class="container hero-inner">
+        <p class="hero-eyebrow" id="hero-eyebrow">Citizen Welfare Assistant</p>
+        <h1 class="hero-title" id="hero-headline">
+          Check government welfare schemes built for your household.
+        </h1>
+        <p class="site-subtitle" id="app-subtitle">
+          Find Indian government welfare schemes you may qualify for
+        </p>
+        <ul class="hero-metrics">
+          <li class="hero-metric-pill" id="hero-stat-schemes">17 Verified Schemes</li>
+          <li class="hero-metric-pill" id="hero-stat-langs">3 Languages</li>
+          <li class="hero-metric-pill" id="hero-stat-privacy">100% Browser-Only</li>
+        </ul>
       </div>
-    </div>
+    </section>
 
     <main id="main-content" class="container main-shell" tabindex="-1">
       <div id="sr-live" class="sr-only" aria-live="polite" aria-atomic="true"></div>
 
-      <section
-        id="wizard-section"
-        class="card wizard-card"
-        aria-label="Eligibility questionnaire"
-      >
-        <div class="progress-wrap">
-          <p id="progress-label" class="progress-text">Question 1 of 8</p>
-          <div
-            class="progress-track"
-            role="progressbar"
-            aria-valuemin="1"
-            aria-valuemax="8"
-            aria-valuenow="1"
-            aria-labelledby="progress-label"
-            id="progress-bar"
+      <div id="navigator-workspace" class="workspace-grid">
+        <div class="workspace-primary">
+          <section
+            id="wizard-section"
+            class="card wizard-card"
+            aria-label="Eligibility questionnaire"
           >
-            <div class="progress-fill" id="progress-fill"></div>
+            <div class="progress-wrap">
+              <div class="progress-header-row">
+                <p id="progress-label" class="progress-text">Question 1 of 8</p>
+                <ol id="step-dots" class="step-rail" aria-hidden="true"></ol>
+              </div>
+              <div
+                class="progress-track"
+                role="progressbar"
+                aria-valuemin="1"
+                aria-valuemax="8"
+                aria-valuenow="1"
+                aria-labelledby="progress-label"
+                id="progress-bar"
+              >
+                <div class="progress-fill" id="progress-fill"></div>
+              </div>
+            </div>
+
+            <form id="wizard-form" novalidate>
+              <div id="question-container"></div>
+              <p id="question-error" class="error-text" role="alert" hidden></p>
+
+              <div class="wizard-actions">
+                <button type="button" id="btn-back" class="btn btn-secondary">
+                  Back
+                </button>
+                <div class="wizard-actions-right">
+                  <button type="button" id="btn-skip" class="btn btn-ghost">
+                    Skip / Not sure
+                  </button>
+                  <button type="submit" id="btn-next" class="btn btn-primary">
+                    Next
+                  </button>
+                </div>
+              </div>
+            </form>
+          </section>
+
+          <div
+            id="disclaimer-bar"
+            class="disclaimer-bar"
+            role="note"
+            aria-labelledby="disclaimer-heading"
+          >
+            <strong id="disclaimer-heading">Important notice:</strong>
+            <span id="disclaimer-text">
+              Sahayak gives guidance only, not an official approval. Your answers stay in
+              your browser memory and are never saved. Always verify final rules on the
+              linked official government website.
+            </span>
           </div>
         </div>
 
-        <form id="wizard-form" novalidate>
-          <div id="question-container"></div>
-          <p id="question-error" class="error-text" role="alert" hidden></p>
+        <aside
+          id="workspace-sidebar"
+          class="workspace-sidebar"
+          aria-label="Profile and guidance"
+        >
+          <section
+            id="profile-snapshot-card"
+            class="card sidebar-card"
+            aria-labelledby="profile-snapshot-title"
+          >
+            <h2 id="profile-snapshot-title" class="sidebar-title">
+              Your Profile Snapshot
+            </h2>
+            <p id="profile-snapshot-hint" class="muted-text sidebar-hint">
+              Answers update live here and stay strictly in browser memory.
+            </p>
+            <dl id="profile-snapshot-list" class="profile-list"></dl>
+          </section>
 
-          <div class="wizard-actions">
-            <button type="button" id="btn-back" class="btn btn-secondary">Back</button>
-            <div class="wizard-actions-right">
-              <button type="button" id="btn-skip" class="btn btn-ghost">
-                Skip / Not sure
-              </button>
-              <button type="submit" id="btn-next" class="btn btn-primary">Next</button>
-            </div>
-          </div>
-        </form>
-      </section>
+          <section
+            id="how-it-works-card"
+            class="card sidebar-card"
+            aria-labelledby="guide-title"
+          >
+            <h2 id="guide-title" class="sidebar-title">How Results Are Matched</h2>
+            <ul class="guide-list">
+              <li class="guide-item">
+                <span class="badge badge-eligible guide-badge" id="guide-badge-eligible">
+                  Eligible
+                </span>
+                <p id="guide-eligible" class="guide-text">
+                  All checked rules in our dataset match your answers.
+                </p>
+              </li>
+              <li class="guide-item">
+                <span class="badge badge-maybe guide-badge" id="guide-badge-maybe">
+                  You may qualify - please verify
+                </span>
+                <p id="guide-maybe" class="guide-text">
+                  Matches core rules or depends on documents/lists to verify officially.
+                </p>
+              </li>
+              <li class="guide-item">
+                <span
+                  class="badge badge-not_eligible guide-badge"
+                  id="guide-badge-not-eligible"
+                >
+                  Not Eligible
+                </span>
+                <p id="guide-not-eligible" class="guide-text">
+                  One or more strict rules (such as age, state, or occupation) do not
+                  match.
+                </p>
+              </li>
+            </ul>
+          </section>
+        </aside>
+      </div>
 
       <section
         id="results-section"
@@ -122,12 +217,33 @@
       </section>
     </main>
 
-    <footer class="site-footer">
-      <div class="container">
-        <p id="footer-text">
-          Sahayak does not store personal details or connect to Aadhaar/bank systems.
-          Check each scheme's official portal for current dates and forms.
-        </p>
+    <footer id="footer-privacy" class="site-footer">
+      <div class="container footer-grid">
+        <div class="footer-col footer-brand-col">
+          <div class="brand-row">
+            <span class="brand-mark brand-mark-footer" aria-hidden="true">S</span>
+            <span class="footer-brand-name" id="footer-brand-name">Sahayak</span>
+          </div>
+          <p id="footer-text" class="footer-copy">
+            Sahayak does not store personal details or connect to Aadhaar/bank systems.
+            Check each scheme's official portal for current dates and forms.
+          </p>
+        </div>
+
+        <div class="footer-col">
+          <h2 id="footer-coverage-heading" class="footer-heading">Scheme Coverage</h2>
+          <p id="footer-coverage-text" class="footer-copy">
+            17 Central and Punjab welfare schemes checked offline with official reference
+            links.
+          </p>
+        </div>
+
+        <div class="footer-col">
+          <h2 id="footer-privacy-heading" class="footer-heading">Zero Data Retention</h2>
+          <p id="footer-privacy-text" class="footer-copy">
+            No login, cookies, tracking, or server-side profile storage.
+          </p>
+        </div>
       </div>
     </footer>
 

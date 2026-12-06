@@ -241,12 +241,13 @@ function buildSchemeCard(item, checkedDocs, onToggleDoc, t) {
 
   card.appendChild(header);
   card.appendChild(benefitSection);
-  card.appendChild(whySection);
-  if (verifyNotesSection) {
-    card.appendChild(verifyNotesSection);
-  }
-  card.appendChild(docsSection);
-  card.appendChild(stepsSection);
+
+  const bodyGrid = el('div', { className: 'scheme-body-grid' }, [
+    el('div', { className: 'scheme-col' }, [whySection, verifyNotesSection]),
+    el('div', { className: 'scheme-col' }, [docsSection, stepsSection]),
+  ]);
+
+  card.appendChild(bodyGrid);
   card.appendChild(footer);
   return card;
 }

@@ -7,7 +7,106 @@ import { rankResults } from '../engine/ranker.js';
 import { createI18nManager } from '../i18n/loader.js';
 import { clearElement, el, sanitizeExternalUrl } from './dom.js';
 import { renderResultsView } from './results.js';
-import { QUESTION_STEPS, readAndValidateStep, renderWizardStep } from './wizard.js';
+import {
+  QUESTION_STEPS,
+  humanizeSlug,
+  readAndValidateStep,
+  renderWizardStep,
+} from './wizard.js';
+
+/**
+ * Formats an answer value into a concise human-readable summary for the sidebar snapshot.
+ * @param {string} stepId
+ * @param {*} value
+ * @param {Function} t
+ * @returns {string}
+ */
+function formatSnapshotValue(stepId, value, t) {
+  if (value === null) {
+    return t('sidebar.skipped') || 'Skipped';
+  }
+  if (stepId === 'annual_income') {
+    return `Rs. ${Number(value).toLocaleString('en-IN')}`;
+  }
+  if (stepId === 'disability_status' || stepId === 'student_status') {
+    return t(`options.boolean.${String(value)}`) || String(value);
+  }
+  if (
+    stepId === 'gender' ||
+    stepId === 'state' ||
+    stepId === 'occupation' ||
+    stepId === 'social_category'
+  ) {
+    return t(`options.${stepId}.${value}`) || humanizeSlug(String(value));
+  }
+  return String(value);
+}
+
+/**
+ * Renders the visual numbered step rail above the active question.
+ * @param {HTMLElement | null} stepDotsEl
+ * @param {number} stepIndex
+ * @param {Record<string, any>} answers
+ */
+function renderStepRail(stepDotsEl, stepIndex, answers) {
+  if (!stepDotsEl) {
+    return;
+  }
+  clearElement(stepDotsEl);
+  QUESTION_STEPS.forEach((step, idx) => {
+    const cls = ['step-dot'];
+    if (idx === stepIndex) {
+      cls.push('is-current');
+    } else if (Object.hasOwn(answers, step.id)) {
+      cls.push(answers[step.id] === null ? 'is-skipped' : 'is-done');
+    }
+    stepDotsEl.appendChild(
+      el('li', {
+        className: cls.join(' '),
+        text: String(idx + 1),
+      })
+    );
+  });
+}
+
+/**
+ * Renders the live household profile snapshot list in the workspace sidebar.
+ * @param {HTMLElement | null} snapshotListEl
+ * @param {number} stepIndex
+ * @param {Record<string, any>} answers
+ * @param {Function} t
+ */
+function renderProfileSnapshot(snapshotListEl, stepIndex, answers, t) {
+  if (!snapshotListEl) {
+    return;
+  }
+  clearElement(snapshotListEl);
+  QUESTION_STEPS.forEach((step, idx) => {
+    const rawLabel = t(`fields.${step.id}`) || humanizeSlug(step.id);
+    const label = rawLabel.charAt(0).toUpperCase() + rawLabel.slice(1);
+    const hasValue = Object.hasOwn(answers, step.id);
+    const valueText = hasValue
+      ? formatSnapshotValue(step.id, answers[step.id], t)
+      : t('sidebar.pending') || 'Not answered yet';
+
+    const rowClass = ['profile-row'];
+    if (idx === stepIndex) {
+      rowClass.push('is-active');
+    } else if (hasValue && answers[step.id] !== null) {
+      rowClass.push('is-filled');
+    }
+
+    snapshotListEl.appendChild(
+      el('div', { className: rowClass.join(' ') }, [
+        el('dt', { className: 'profile-term', text: label }),
+        el('dd', {
+          className: `profile-val${hasValue ? '' : ' is-empty'}`,
+          text: valueText,
+        }),
+      ])
+    );
+  });
+}
 
 /**
  * Updates static page shell text and the <html lang> attribute for the active locale.
@@ -22,11 +121,33 @@ export function applyShellTranslations(t, lang, doc = document) {
   const textBindings = [
     ['skip-link', 'app.skipLink'],
     ['app-title', 'app.title'],
+    ['footer-brand-name', 'app.title'],
     ['app-subtitle', 'app.subtitle'],
     ['lang-label', 'app.langLabel'],
+    ['nav-navigator', 'nav.navigator'],
+    ['nav-how-it-works', 'nav.howItWorks'],
+    ['nav-privacy', 'nav.privacy'],
+    ['hero-eyebrow', 'hero.eyebrow'],
+    ['hero-headline', 'hero.headline'],
+    ['hero-stat-schemes', 'hero.statSchemes'],
+    ['hero-stat-langs', 'hero.statLangs'],
+    ['hero-stat-privacy', 'hero.statPrivacy'],
+    ['profile-snapshot-title', 'sidebar.profileTitle'],
+    ['profile-snapshot-hint', 'sidebar.profileHint'],
+    ['guide-title', 'sidebar.guideTitle'],
+    ['guide-badge-eligible', 'results.status.eligible'],
+    ['guide-badge-maybe', 'results.status.maybe'],
+    ['guide-badge-not-eligible', 'results.status.not_eligible'],
+    ['guide-eligible', 'sidebar.guideEligible'],
+    ['guide-maybe', 'sidebar.guideMaybe'],
+    ['guide-not-eligible', 'sidebar.guideNotEligible'],
     ['disclaimer-heading', 'app.disclaimerHeading'],
     ['disclaimer-text', 'app.disclaimerText'],
     ['footer-text', 'app.footerText'],
+    ['footer-coverage-heading', 'footer.coverageHeading'],
+    ['footer-coverage-text', 'footer.coverageText'],
+    ['footer-privacy-heading', 'footer.privacyHeading'],
+    ['footer-privacy-text', 'footer.privacyText'],
     ['qa-heading', 'qa.heading'],
     ['qa-hint', 'qa.hint'],
     ['qa-label', 'qa.label'],
@@ -81,7 +202,10 @@ function renderLoadError(container, actionsBar, t, onRetry) {
  * Initializes the Sahayak web UI.
  */
 async function initApp() {
+  const navigatorWorkspace = document.getElementById('navigator-workspace');
   const wizardSection = document.getElementById('wizard-section');
+  const stepDots = document.getElementById('step-dots');
+  const profileSnapshotList = document.getElementById('profile-snapshot-list');
   const resultsSection = document.getElementById('results-section');
   const resultsContainer = document.getElementById('results-container');
   const questionContainer = document.getElementById('question-container');
@@ -123,9 +247,14 @@ async function initApp() {
 
   function showWizardStep(focusHeading = true) {
     state.view = 'wizard';
+    if (navigatorWorkspace) {
+      navigatorWorkspace.hidden = false;
+    }
     wizardActions.hidden = false;
     wizardSection.hidden = false;
     resultsSection.hidden = true;
+    renderStepRail(stepDots, state.stepIndex, state.answers);
+    renderProfileSnapshot(profileSnapshotList, state.stepIndex, state.answers, t);
     renderWizardStep({
       stepIndex: state.stepIndex,
       answers: state.answers,
@@ -156,6 +285,9 @@ async function initApp() {
     }
     state.view = 'results';
     state.rankedResults = rankResults(evaluation.results, evaluation.profile.state);
+    if (navigatorWorkspace) {
+      navigatorWorkspace.hidden = true;
+    }
     wizardSection.hidden = true;
     resultsSection.hidden = false;
 
@@ -209,6 +341,8 @@ async function initApp() {
     try {
       await i18n.setLanguage(langSelect.value || 'en');
       applyShellTranslations(t, i18n.getLanguage());
+      renderStepRail(stepDots, state.stepIndex, state.answers);
+      renderProfileSnapshot(profileSnapshotList, state.stepIndex, state.answers, t);
 
       const response = await fetch('./data/schemes.json');
       if (!response.ok) {
