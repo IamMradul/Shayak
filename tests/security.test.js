@@ -39,6 +39,37 @@ describe('Security and safe rendering checks', () => {
     assert.ok(resolveSafePath('/'));
     assert.ok(resolveSafePath('/ui/app.js'));
     assert.ok(resolveSafePath('/data/schemes.json'));
+    assert.ok(resolveSafePath('/data/schema.js'));
+  });
+
+  it('serves all client ES modules and CSS referenced by the UI with HTTP 200', async () => {
+    const server = createAppServer();
+    await new Promise((resolvePromise) => server.listen(0, '127.0.0.1', resolvePromise));
+    const address = server.address();
+    const baseUrl = `http://127.0.0.1:${address.port}`;
+
+    const clientPaths = [
+      '/',
+      '/ui/styles.css',
+      '/ui/app.js',
+      '/ui/dom.js',
+      '/ui/wizard.js',
+      '/ui/results.js',
+      '/engine/validator.js',
+      '/engine/evaluator.js',
+      '/engine/ranker.js',
+      '/data/schema.js',
+      '/data/schemes.json',
+    ];
+
+    try {
+      for (const p of clientPaths) {
+        const res = await fetch(`${baseUrl}${p}`);
+        assert.equal(res.status, 200, `Expected 200 for ${p}, got ${res.status}`);
+      }
+    } finally {
+      await new Promise((resolvePromise) => server.close(resolvePromise));
+    }
   });
 
   it('serves static files with required security headers and keeps Q&A disabled by default', async () => {

@@ -36,6 +36,7 @@ const ALLOWED_STATIC_PREFIXES = [
   '/ui/',
   '/engine/',
   '/data/schemes.json',
+  '/data/schema.js',
   '/i18n/',
 ];
 

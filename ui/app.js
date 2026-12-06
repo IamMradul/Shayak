@@ -146,8 +146,19 @@ async function initApp() {
   const qaInput = document.getElementById('qa-input');
   const qaAnswer = document.getElementById('qa-answer');
 
-  const response = await fetch('./data/schemes.json');
-  const schemes = await response.json();
+  let schemes = [];
+  try {
+    const response = await fetch('./data/schemes.json');
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}`);
+    }
+    schemes = await response.json();
+  } catch {
+    errorEl.textContent =
+      'Unable to load scheme data. Please ensure you started the app using npm start.';
+    errorEl.hidden = false;
+    return;
+  }
 
   let qaEnabled = false;
   try {
