@@ -12,17 +12,17 @@ Millions of eligible citizens miss out on social pensions, scholarships, health 
 
 ## Challenge Expectations & Evaluation Criteria Mapping
 
-| Expectation / Criterion     | How Sahayak Delivers                                                                                                                                                                                                                         | Implementing Files                                                                                                                                                                                                                                                                                       |
-| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Smart Assistant**         | Guided 8-step questionnaire (one question at a time, Back, Skip, progress indicator) plus optional feature-flagged `schemes.json`-only Q&A                                                                                                   | [index.html](index.html), [ui/wizard.js](ui/wizard.js), [engine/qa.js](engine/qa.js)                                                                                                                                                                                                                     |
-| **Context-Based Decisions** | Declarative JSON rules evaluated against 8 citizen fields (`age`, `gender`, `state`, `occupation`, `annual_income`, `social_category`, `disability_status`, `student_status`), returning `eligible`, `maybe`, or `not_eligible` with reasons | [data/schemes.json](data/schemes.json), [engine/evaluator.js](engine/evaluator.js), [engine/ranker.js](engine/ranker.js)                                                                                                                                                                                 |
-| **Real-World Usability**    | 17 verified Central + Punjab schemes, ranked cards, filters, interactive document checklist, printable summary, English/Hindi/Punjabi UI, official links, clear disclaimer                                                                   | [ui/results.js](ui/results.js), [i18n/en.json](i18n/en.json), [i18n/hi.json](i18n/hi.json), [i18n/pa.json](i18n/pa.json)                                                                                                                                                                                 |
-| **Code Quality**            | Modular `server/`, `engine/`, `ui/`, `data/`, `i18n/`, `tests/` split, small single-purpose helpers, JSDoc, ESLint + Prettier enforced                                                                                                       | [eslint.config.js](eslint.config.js), [.prettierrc.json](.prettierrc.json), [package.json](package.json)                                                                                                                                                                                                 |
-| **Security**                | Strict CSP, security headers, path-traversal blocking, `textContent`-only DOM rendering, zero client persistence/logging, server-side Q&A proxy cap (`413`)                                                                                  | [server.js](server.js), [server/headers.js](server/headers.js), [server/static.js](server/static.js), [server/qa-route.js](server/qa-route.js), [ui/dom.js](ui/dom.js), [SECURITY.md](SECURITY.md), [tests/security.test.js](tests/security.test.js)                                                     |
-| **Efficiency**              | Zero runtime dependencies, vanilla ES modules, lazy-loaded locale JSONs cached in memory, compact repo under 1 MB                                                                                                                            | [package.json](package.json), [i18n/loader.js](i18n/loader.js)                                                                                                                                                                                                                                           |
-| **Testing**                 | 40 automated tests covering validator, boundary rules, immutability, ranker determinism, schema validation, i18n parity, WCAG contrast, UI rendering, and security                                                                           | [tests/engine.test.js](tests/engine.test.js), [tests/schemes.schema.test.js](tests/schemes.schema.test.js), [tests/i18n.test.js](tests/i18n.test.js), [tests/accessibility.test.js](tests/accessibility.test.js), [tests/security.test.js](tests/security.test.js), [tests/ui.test.js](tests/ui.test.js) |
-| **Accessibility**           | Semantic HTML, skip link, heading focus management, ARIA live announcements, >= 4.5:1 text & >= 3:1 UI contrast, >= 44 px targets, 320 px / 200% zoom, `prefers-reduced-motion`                                                              | [index.html](index.html), [ui/styles.css](ui/styles.css), [ui/wizard.js](ui/wizard.js), [ui/app.js](ui/app.js)                                                                                                                                                                                           |
-| **Problem Alignment**       | Conservative `"maybe"` marking for BPL/SECC/land/certificate checks instead of guessing, plain Grade 6-8 explanations, `last_verified` + `source_url` per scheme                                                                             | [data/schemes.json](data/schemes.json), [data/schema.js](data/schema.js)                                                                                                                                                                                                                                 |
+| Expectation / Criterion     | How Sahayak Delivers                                                                                                                                                                                                                                                                                                             | Implementing Files                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Smart Assistant**         | Guided 8-step questionnaire (one question at a time, Back, Skip, progress indicator) plus optional feature-flagged `schemes.json`-only Q&A                                                                                                                                                                                       | [index.html](index.html), [ui/wizard.js](ui/wizard.js), [engine/qa.js](engine/qa.js)                                                                                                                                                                                                                                                                                                                                                                             |
+| **Context-Based Decisions** | Declarative JSON rules evaluated against 8 citizen fields (`age`, `gender`, `state`, `occupation`, `annual_income`, `social_category`, `disability_status`, `student_status`), returning `eligible`, `maybe`, or `not_eligible` with reasons                                                                                     | [data/schemes.json](data/schemes.json), [engine/evaluator.js](engine/evaluator.js), [engine/ranker.js](engine/ranker.js)                                                                                                                                                                                                                                                                                                                                         |
+| **Real-World Usability**    | 17 verified Central + Punjab schemes, ranked cards, filters, interactive document checklist, printable summary, English/Hindi/Punjabi UI, official links, clear disclaimer                                                                                                                                                       | [ui/results.js](ui/results.js), [i18n/en.json](i18n/en.json), [i18n/hi.json](i18n/hi.json), [i18n/pa.json](i18n/pa.json)                                                                                                                                                                                                                                                                                                                                         |
+| **Code Quality**            | Modular `server/`, `api/`, `engine/`, `ui/`, `data/`, `i18n/`, `tests/` split, shared constants, JSDoc enforced on all exports (`eslint-plugin-jsdoc`), ESLint complexity/size caps (`complexity <= 10`, `max-depth <= 3`, `max-lines-per-function <= 50`, `max-lines <= 300`), `.editorconfig`, Prettier, and GitHub Actions CI | [eslint.config.js](eslint.config.js), [.editorconfig](.editorconfig), [.prettierrc.json](.prettierrc.json), [.github/workflows/ci.yml](.github/workflows/ci.yml), [package.json](package.json), [engine/constants.js](engine/constants.js)                                                                                                                                                                                                                       |
+| **Security**                | Strict CSP, security headers, path-traversal blocking, `textContent`-only DOM rendering, zero client persistence/logging, server-side Q&A proxy cap (`413`)                                                                                                                                                                      | [server.js](server.js), [server/headers.js](server/headers.js), [server/static.js](server/static.js), [server/qa-route.js](server/qa-route.js), [api/index.js](api/index.js), [ui/dom.js](ui/dom.js), [SECURITY.md](SECURITY.md), [tests/security.test.js](tests/security.test.js), [tests/api.test.js](tests/api.test.js)                                                                                                                                       |
+| **Efficiency**              | Zero runtime dependencies, vanilla ES modules, lazy-loaded locale JSONs cached in memory, compact repo under 1 MB                                                                                                                                                                                                                | [package.json](package.json), [i18n/loader.js](i18n/loader.js)                                                                                                                                                                                                                                                                                                                                                                                                   |
+| **Testing**                 | 43 automated tests covering validator, boundary rules, immutability, ranker determinism, schema validation, i18n parity/loader, WCAG contrast, UI/app flows, serverless API, and security                                                                                                                                        | [tests/engine.test.js](tests/engine.test.js), [tests/validator-ranker.test.js](tests/validator-ranker.test.js), [tests/schemes.schema.test.js](tests/schemes.schema.test.js), [tests/i18n.test.js](tests/i18n.test.js), [tests/accessibility.test.js](tests/accessibility.test.js), [tests/security.test.js](tests/security.test.js), [tests/api.test.js](tests/api.test.js), [tests/ui.test.js](tests/ui.test.js), [tests/ui-app.test.js](tests/ui-app.test.js) |
+| **Accessibility**           | Semantic HTML, skip link, heading focus management, ARIA live announcements, >= 4.5:1 text & >= 3:1 UI contrast, >= 44 px targets, 320 px / 200% zoom, `prefers-reduced-motion`                                                                                                                                                  | [index.html](index.html), [ui/styles.css](ui/styles.css), [ui/wizard.js](ui/wizard.js), [ui/app.js](ui/app.js)                                                                                                                                                                                                                                                                                                                                                   |
+| **Problem Alignment**       | Conservative `"maybe"` marking for BPL/SECC/land/certificate checks instead of guessing, plain Grade 6-8 explanations, `last_verified` + `source_url` per scheme                                                                                                                                                                 | [data/schemes.json](data/schemes.json), [data/schema.js](data/schema.js)                                                                                                                                                                                                                                                                                                                                                                                         |
 
 ---
 
@@ -69,46 +69,65 @@ Each scheme in `data/schemes.json` defines `eligibility.rules` using composable 
 ### Architecture & Folder Tree
 
 ```text
-sahayak/
-├── .env.example                 # Feature-flag & optional proxy defaults (ENABLE_QA=false)
-├── .gitignore                   # Excludes node_modules, .env, coverage, Lighthouse reports
-├── .prettierrc.json             # Code formatting rules
-├── eslint.config.js             # ESLint v9 flat config
-├── index.html                   # Semantic HTML shell + CSP meta tag
-├── package.json                 # Zero runtime deps; scripts & Node >=18 engine
-├── package-lock.json            # Locked devDependency tree
-├── SECURITY.md                  # Detailed security controls & file map
-├── server.js                    # Zero-dep HTTP entry point, /api/config, and route dispatch
+Shayak/
+├── .editorconfig                  # Cross-editor LF, UTF-8, and 2-space indentation rules
+├── .env.example                   # Feature-flag & optional proxy defaults (ENABLE_QA=false)
+├── .github/
+│   └── workflows/
+│       └── ci.yml                 # GitHub Actions CI (Node 20: npm ci, lint, format:check, test)
+├── .gitignore                     # Excludes node_modules, .env, coverage, Lighthouse reports
+├── .prettierrc.json               # Code formatting rules
+├── eslint.config.js               # ESLint v9 config (complexity, depth, size limits, JSDoc)
+├── index.html                     # Semantic HTML shell, CSP meta, hero, workspace, info panels, footer
+├── package.json                   # Zero runtime deps; scripts & Node >=18 engine
+├── package-lock.json              # Locked devDependency tree
+├── vercel.json                    # Vercel Edge headers, file includes, and serverless rewrite
+├── SECURITY.md                    # Detailed security controls & file map
+├── api/
+│   └── index.js                   # Thin Vercel serverless entrypoint delegating to server.js
+├── server.js                      # Zero-dep HTTP entry point, /api/config, and route dispatch
 ├── server/
-│   ├── headers.js               # CSP, security response headers, and JSON/text helpers
-│   ├── static.js                # Directory/extension allowlist, TRACED_ASSET_PATHS, static serving
-│   └── qa-route.js              # Feature-flagged /api/qa handler, 16 KB cap, optional LLM proxy
+│   ├── headers.js                 # CSP, security response headers, and JSON/text helpers
+│   ├── static.js                  # Directory/extension allowlist, TRACED_ASSET_PATHS, static serving
+│   └── qa-route.js                # Feature-flagged /api/qa handler, 16 KB cap, optional LLM proxy
 ├── data/
-│   ├── schema.js                # Declarative schema & dataset validator
-│   └── schemes.json             # 17 verified schemes (12 Central + 5 Punjab)
+│   ├── schema.js                  # Declarative schema & dataset validator
+│   └── schemes.json               # 17 verified schemes (12 Central + 5 Punjab)
 ├── engine/
-│   ├── validator.js             # Input normalization & validation for 8 citizen fields
-│   ├── evaluator.js             # Pure allOf/anyOf rule evaluator + i18n message keys
-│   ├── ranker.js                # Deterministic ranking & status/scope/category filters
-│   └── qa.js                    # Grounded keyword Q&A over schemes.json only
+│   ├── constants.js               # Shared STATUS, OUTCOME, OPERATORS, SCOPES, and FIELD_LABELS
+│   ├── validator.js               # Input normalization & validation for 8 citizen fields
+│   ├── evaluator.js               # Pure allOf/anyOf rule evaluator
+│   ├── explanations.js            # Structured i18n explanation message keys & plain fallback builder
+│   ├── ranker.js                  # Deterministic ranking & status/scope/category filters
+│   └── qa.js                      # Grounded keyword Q&A over schemes.json only
 ├── i18n/
-│   ├── loader.js                # Lazy-loading, in-memory cached locale manager
-│   ├── en.json                  # English UI, states, docs, steps, rules
-│   ├── hi.json                  # Hindi UI, states, docs, steps, rules
-│   └── pa.json                  # Punjabi UI, states, docs, steps, rules
+│   ├── loader.js                  # Lazy-loading, in-memory cached locale manager
+│   ├── en.json                    # English UI, states, docs, steps, rules
+│   ├── hi.json                    # Hindi UI, states, docs, steps, rules
+│   └── pa.json                    # Punjabi UI, states, docs, steps, rules
 ├── ui/
-│   ├── app.js                   # App coordinator, i18n switching, ARIA live announcements
-│   ├── dom.js                   # Safe DOM helpers (textContent only) & URL sanitization
-│   ├── results.js               # Ranked results, filters, document checklist, print summary
-│   ├── styles.css               # Accessible WCAG AA styles, 320px/200% zoom, @media print
-│   └── wizard.js                # Guided 8-step questionnaire & heading focus management
+│   ├── app.js                     # Thin application bootstrap (< 70 lines)
+│   ├── controller.js              # Wizard/results view transitions, form submission, language switch
+│   ├── navigation.js              # Eligibility Check / How It Works / Privacy view navigation
+│   ├── shell.js                   # Shell translations, ARIA live announcer, Q&A & load error UI
+│   ├── state.js                   # In-memory state container, step rail, and live profile snapshot
+│   ├── dom.js                     # Safe DOM helpers (textContent only) & URL sanitization
+│   ├── scheme-card.js             # Individual scheme card renderer & explanation localizer
+│   ├── results.js                 # Ranked results summary stats, filters, and print summary
+│   ├── styles.css                 # Accessible WCAG AA styles, 320px/200% zoom, @media print
+│   └── wizard.js                  # Guided 8-step questionnaire & heading focus management
 └── tests/
-    ├── accessibility.test.js    # WCAG AA contrast ratios, reduced-motion, 44px target checks
-    ├── engine.test.js           # Validator, boundary rules, immutability, ranker & Q&A tests
-    ├── i18n.test.js             # Full key/placeholder parity across en, hi, pa & lazy loading
-    ├── schemes.schema.test.js   # Dataset schema, HTTPS URLs, invalid-scheme rejection tests
-    ├── security.test.js         # No innerHTML/storage/logs, traversal, server modules, 405/413
-    └── ui.test.js               # Pure-JS mock DOM tests for dom.js, wizard.js, results.js, app.js
+    ├── helpers/
+    │   └── mock-dom.js            # Pure-JS mock Document/Window helper for zero-dep UI tests
+    ├── accessibility.test.js      # WCAG AA contrast ratios, reduced-motion, 44px target checks
+    ├── api.test.js                # Serverless api/index.js, vercel.json, stream caps, LLM fallback
+    ├── engine.test.js             # Evaluator boundary rules, operators, immutability tests
+    ├── i18n.test.js               # Key/placeholder parity across en/hi/pa & loader edge tests
+    ├── schemes.schema.test.js     # Dataset schema, HTTPS URLs, invalid-scheme rejection tests
+    ├── security.test.js           # No innerHTML/storage/logs, traversal, dynamic assets, 405
+    ├── ui.test.js                 # Component tests for dom.js, wizard.js, results.js, scheme-card.js
+    ├── ui-app.test.js             # End-to-end mock DOM tests for app.js, shell, navigation, state
+    └── validator-ranker.test.js   # Input validator, deterministic ranker, filters, and Q&A tests
 ```
 
 ### Worked Example Profiles (Actual Engine Output)
@@ -165,53 +184,55 @@ npm start
 
 To optionally enable the `schemes.json`-only Q&A box (off by default), copy `.env.example` to `.env` and start with `ENABLE_QA=true` (and optionally `LLM_API_URL`, `LLM_API_KEY`, `LLM_MODEL` for server-side proxying; never commit `.env`).
 
+**CI:** GitHub Actions runs `.github/workflows/ci.yml` on every push and pull request to `main` (Node.js 20, `npm ci`, `npm run lint`, `npm run format:check`, and `npm test`).
+
 ### Automated Verification Output
 
-#### `npm test` (40/40 passed across 8 suites)
+#### `npm test` (43/43 passed)
 
 ```text
 > sahayak@1.0.0 test
 > node --test tests/*.test.js
 
 TAP version 13
-ok 1 - Accessibility color contrast and CSS safeguards (3/3 passed)
-ok 2 - Input validator (4/4 passed)
-ok 3 - Eligibility evaluator boundary and edge cases (10/10 passed)
-ok 4 - Ranker and filter helpers (4/4 passed)
-ok 5 - i18n translation files and lazy loader (4/4 passed)
-ok 6 - schemes.json dataset validation (4/4 passed)
-ok 7 - Security and safe rendering checks (8/8 passed)
-ok 8 - UI DOM helpers, wizard renderer, and results view (3/3 passed)
-# tests 40
-# suites 8
-# pass 40
+ok 1..43 - accessibility, api, engine, i18n, schema, security, ui, ui-app, and validator-ranker tests passed
+# tests 43
+# pass 43
 # fail 0
-# duration_ms 238.526
+# duration_ms 237.6564
 ```
 
 #### `npm run test:coverage`
 
 ```text
-file                    | line % | branch % | funcs %
-------------------------|--------|----------|--------
-data/schema.js          |  99.19 |    99.00 |  100.00
-engine/evaluator.js     |  99.11 |    93.66 |  100.00
-engine/qa.js            |  98.53 |    83.33 |   88.89
-engine/ranker.js        | 100.00 |    87.50 |  100.00
-engine/validator.js     |  97.59 |    98.41 |  100.00
-i18n/loader.js          |  97.67 |    57.14 |   66.67
-server.js               |  93.83 |    82.61 |   80.00
-server/headers.js       | 100.00 |   100.00 |  100.00
-server/qa-route.js      | 100.00 |    93.48 |  100.00
-server/static.js        |  95.87 |    86.11 |  100.00
-ui/app.js               |  23.43 |    71.43 |   16.67
-ui/dom.js               | 100.00 |   100.00 |  100.00
-ui/results.js           |  99.36 |    71.83 |  100.00
-ui/wizard.js            | 100.00 |    86.21 |  100.00
-all files               |  90.80 |    90.45 |   95.58
+file                       | line % | branch % | funcs %
+---------------------------|--------|----------|--------
+api/index.js               | 100.00 |   100.00 |  100.00
+data/schema.js             |  99.36 |    98.75 |  100.00
+engine/constants.js        | 100.00 |   100.00 |  100.00
+engine/evaluator.js        | 100.00 |    98.11 |   91.84
+engine/explanations.js     | 100.00 |    93.18 |  100.00
+engine/qa.js               |  98.53 |    84.00 |   88.89
+engine/ranker.js           | 100.00 |    85.71 |  100.00
+engine/validator.js        |  97.59 |    98.39 |  100.00
+i18n/loader.js             | 100.00 |    96.43 |   88.89
+server.js                  |  94.68 |    84.00 |   83.33
+server/headers.js          | 100.00 |   100.00 |  100.00
+server/qa-route.js         | 100.00 |    94.12 |  100.00
+server/static.js           | 100.00 |    90.24 |  100.00
+ui/app.js                  |  97.56 |    83.33 |   80.00
+ui/controller.js           |  92.17 |    78.95 |   85.00
+ui/dom.js                  | 100.00 |   100.00 |  100.00
+ui/navigation.js           |  97.86 |    78.57 |  100.00
+ui/results.js              | 100.00 |    95.24 |  100.00
+ui/scheme-card.js          | 100.00 |    61.02 |  100.00
+ui/shell.js                |  96.88 |    60.87 |  100.00
+ui/state.js                |  86.24 |    65.38 |  100.00
+ui/wizard.js               | 100.00 |    90.63 |  100.00
+all files                  |  98.80 |    90.13 |   96.55
 ```
 
-_(UI modules `ui/dom.js`, `ui/wizard.js`, `ui/results.js`, and `applyShellTranslations` in `ui/app.js` are tested via pure-JS mock DOM tests in `tests/ui.test.js`, alongside Lighthouse accessibility/best-practices and CSP static security audits.)_
+_(All `ui/*`, `engine/*`, `server/*`, `api/*`, `i18n/*`, and `data/*` modules are unit-tested via pure-JS mock DOM helpers in `tests/helpers/mock-dom.js`, `tests/ui.test.js`, and `tests/ui-app.test.js`, alongside Lighthouse accessibility/best-practices and CSP audits.)_
 
 #### `npm run lint` and `npm run format:check`
 

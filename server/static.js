@@ -30,13 +30,20 @@ export const TRACED_ASSET_PATHS = Object.freeze({
   '/index.html': path.join(__dirname, '..', 'index.html'),
   '/ui/styles.css': path.join(__dirname, '..', 'ui', 'styles.css'),
   '/ui/app.js': path.join(__dirname, '..', 'ui', 'app.js'),
+  '/ui/controller.js': path.join(__dirname, '..', 'ui', 'controller.js'),
   '/ui/dom.js': path.join(__dirname, '..', 'ui', 'dom.js'),
-  '/ui/wizard.js': path.join(__dirname, '..', 'ui', 'wizard.js'),
+  '/ui/navigation.js': path.join(__dirname, '..', 'ui', 'navigation.js'),
   '/ui/results.js': path.join(__dirname, '..', 'ui', 'results.js'),
-  '/engine/validator.js': path.join(__dirname, '..', 'engine', 'validator.js'),
+  '/ui/scheme-card.js': path.join(__dirname, '..', 'ui', 'scheme-card.js'),
+  '/ui/shell.js': path.join(__dirname, '..', 'ui', 'shell.js'),
+  '/ui/state.js': path.join(__dirname, '..', 'ui', 'state.js'),
+  '/ui/wizard.js': path.join(__dirname, '..', 'ui', 'wizard.js'),
+  '/engine/constants.js': path.join(__dirname, '..', 'engine', 'constants.js'),
   '/engine/evaluator.js': path.join(__dirname, '..', 'engine', 'evaluator.js'),
-  '/engine/ranker.js': path.join(__dirname, '..', 'engine', 'ranker.js'),
+  '/engine/explanations.js': path.join(__dirname, '..', 'engine', 'explanations.js'),
   '/engine/qa.js': path.join(__dirname, '..', 'engine', 'qa.js'),
+  '/engine/ranker.js': path.join(__dirname, '..', 'engine', 'ranker.js'),
+  '/engine/validator.js': path.join(__dirname, '..', 'engine', 'validator.js'),
   '/data/schema.js': path.join(__dirname, '..', 'data', 'schema.js'),
   '/data/schemes.json': path.join(__dirname, '..', 'data', 'schemes.json'),
   '/i18n/loader.js': path.join(__dirname, '..', 'i18n', 'loader.js'),
@@ -46,11 +53,11 @@ export const TRACED_ASSET_PATHS = Object.freeze({
 });
 
 /**
- * Resolves a request pathname safely inside ROOT_DIR, blocking path traversal and private files.
+ * Decodes and checks a request URL pathname for null bytes, backslashes, and hidden segments.
  * @param {string} requestPathname
  * @returns {string|null}
  */
-export function resolveSafePath(requestPathname) {
+function normalizeSafeUrl(requestPathname) {
   let decoded;
   try {
     decoded = decodeURIComponent(requestPathname);
@@ -59,19 +66,37 @@ export function resolveSafePath(requestPathname) {
   }
 
   const normalizedUrl = decoded === '/' ? '/index.html' : decoded;
-  if (normalizedUrl.includes('\0') || normalizedUrl.includes('\\')) {
-    return null;
-  }
+  const hasInvalidChars = normalizedUrl.includes('\0') || normalizedUrl.includes('\\');
+  const hasHiddenOrParent = normalizedUrl
+    .split('/')
+    .filter(Boolean)
+    .some((seg) => seg === '..' || seg.startsWith('.'));
 
-  const segments = normalizedUrl.split('/').filter(Boolean);
-  if (segments.some((seg) => seg === '..' || seg.startsWith('.'))) {
-    return null;
-  }
+  return hasInvalidChars || hasHiddenOrParent ? null : normalizedUrl;
+}
 
-  const isIndex = normalizedUrl === '/index.html';
+/**
+ * Checks whether a normalized pathname points to /index.html or an allowlisted asset directory.
+ * @param {string} normalizedUrl
+ * @returns {boolean}
+ */
+function isAllowlistedStaticUrl(normalizedUrl) {
+  if (normalizedUrl === '/index.html') {
+    return true;
+  }
   const inAllowedDir = ALLOWED_STATIC_DIRS.some((dir) => normalizedUrl.startsWith(dir));
   const ext = path.extname(normalizedUrl).toLowerCase();
-  if (!isIndex && (!inAllowedDir || !ALLOWED_EXTENSIONS.has(ext))) {
+  return inAllowedDir && ALLOWED_EXTENSIONS.has(ext);
+}
+
+/**
+ * Resolves a request pathname safely inside ROOT_DIR, blocking path traversal and private files.
+ * @param {string} requestPathname
+ * @returns {string|null}
+ */
+export function resolveSafePath(requestPathname) {
+  const normalizedUrl = normalizeSafeUrl(requestPathname);
+  if (!normalizedUrl || !isAllowlistedStaticUrl(normalizedUrl)) {
     return null;
   }
 
@@ -83,13 +108,10 @@ export function resolveSafePath(requestPathname) {
   }
 
   const candidate = path.resolve(ROOT_DIR, `.${normalizedUrl}`);
-  if (
-    !candidate.startsWith(ROOT_DIR + path.sep) &&
-    candidate !== path.join(ROOT_DIR, 'index.html')
-  ) {
-    return null;
-  }
-  return candidate;
+  const insideRoot =
+    candidate.startsWith(ROOT_DIR + path.sep) ||
+    candidate === path.join(ROOT_DIR, 'index.html');
+  return insideRoot ? candidate : null;
 }
 
 /**

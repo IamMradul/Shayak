@@ -2,11 +2,19 @@
  * @fileoverview Schema validator for data/schemes.json.
  */
 
+import { CERTAINTIES, OPERATORS, SCOPES } from '../engine/constants.js';
 import { PROFILE_FIELDS } from '../engine/validator.js';
 
-const VALID_SCOPES = Object.freeze(['central', 'state']);
-const VALID_OPERATORS = Object.freeze(['eq', 'neq', 'in', 'gte', 'lte', 'gt', 'lt']);
-const VALID_CERTAINTIES = Object.freeze(['strict', 'maybe']);
+const VALID_SCOPES = Object.freeze(Object.values(SCOPES));
+const VALID_OPERATORS = Object.freeze(Object.values(OPERATORS));
+const VALID_CERTAINTIES = Object.freeze(Object.values(CERTAINTIES));
+const NUMERIC_OPERATORS = new Set([
+  OPERATORS.GTE,
+  OPERATORS.LTE,
+  OPERATORS.GT,
+  OPERATORS.LT,
+]);
+
 export const VALID_CATEGORIES = Object.freeze([
   'agriculture',
   'health',
@@ -23,6 +31,15 @@ export const VALID_CATEGORIES = Object.freeze([
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
+ * Checks whether a value is a non-null plain object.
+ * @param {unknown} value
+ * @returns {boolean}
+ */
+function isPlainObject(value) {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+}
+
+/**
  * Checks whether a string is a valid https URL.
  * @param {unknown} value
  * @returns {boolean}
@@ -32,15 +49,14 @@ function isHttpsUrl(value) {
     return false;
   }
   try {
-    const parsed = new URL(value);
-    return parsed.protocol === 'https:';
+    return new URL(value).protocol === 'https:';
   } catch {
     return false;
   }
 }
 
 /**
- * Checks whether a string is a valid non-empty array of strings.
+ * Checks whether a value is a non-empty array of non-empty strings.
  * @param {unknown} arr
  * @returns {boolean}
  */
@@ -53,37 +69,36 @@ function isNonEmptyStringArray(arr) {
 }
 
 /**
- * Recursively validates a declarative rule node.
- * @param {unknown} node
+ * Validates the value, operator compatibility, and certainty fields of a leaf rule.
+ * @param {Record<string, unknown>} node
  * @param {string} path
  * @param {string[]} errors
  */
-function validateRuleNode(node, path, errors) {
-  if (!node || typeof node !== 'object' || Array.isArray(node)) {
-    errors.push(`${path}: rule must be an object`);
-    return;
+function validateLeafRuleValue(node, path, errors) {
+  if (node.value === undefined) {
+    errors.push(`${path}.value: missing rule value`);
   }
-
-  if (Array.isArray(node.anyOf)) {
-    if (node.anyOf.length === 0) {
-      errors.push(`${path}.anyOf: must not be empty`);
-    }
-    node.anyOf.forEach((child, idx) =>
-      validateRuleNode(child, `${path}.anyOf[${idx}]`, errors)
-    );
-    return;
+  if (node.op === OPERATORS.IN && !Array.isArray(node.value)) {
+    errors.push(`${path}.value: "in" operator requires an array`);
   }
-
-  if (Array.isArray(node.allOf)) {
-    if (node.allOf.length === 0) {
-      errors.push(`${path}.allOf: must not be empty`);
-    }
-    node.allOf.forEach((child, idx) =>
-      validateRuleNode(child, `${path}.allOf[${idx}]`, errors)
-    );
-    return;
+  if (NUMERIC_OPERATORS.has(node.op) && typeof node.value !== 'number') {
+    errors.push(`${path}.value: numeric operator requires a number`);
   }
+  if (node.certainty !== undefined && !VALID_CERTAINTIES.includes(node.certainty)) {
+    errors.push(`${path}.certainty: must be "strict" or "maybe"`);
+  }
+  if (node.certainty === CERTAINTIES.MAYBE && typeof node.reason !== 'string') {
+    errors.push(`${path}.reason: uncertain ("maybe") rules require a reason`);
+  }
+}
 
+/**
+ * Validates a leaf rule node once object and composite branches are handled.
+ * @param {Record<string, unknown>} node
+ * @param {string} path
+ * @param {string[]} errors
+ */
+function validateLeafRule(node, path, errors) {
   if (!PROFILE_FIELDS.includes(node.field)) {
     errors.push(`${path}.field: unknown field "${String(node.field)}"`);
   }
@@ -93,48 +108,95 @@ function validateRuleNode(node, path, errors) {
   if (!VALID_OPERATORS.includes(node.op)) {
     errors.push(`${path}.op: invalid operator "${String(node.op)}"`);
   }
-  if (node.value === undefined) {
-    errors.push(`${path}.value: missing rule value`);
-  }
-  if (node.op === 'in' && !Array.isArray(node.value)) {
-    errors.push(`${path}.value: "in" operator requires an array`);
-  }
-  if (['gte', 'lte', 'gt', 'lt'].includes(node.op) && typeof node.value !== 'number') {
-    errors.push(`${path}.value: numeric operator requires a number`);
-  }
-  if (node.certainty !== undefined && !VALID_CERTAINTIES.includes(node.certainty)) {
-    errors.push(`${path}.certainty: must be "strict" or "maybe"`);
-  }
-  if (node.certainty === 'maybe' && typeof node.reason !== 'string') {
-    errors.push(`${path}.reason: uncertain ("maybe") rules require a reason`);
-  }
+  validateLeafRuleValue(node, path, errors);
 }
 
 /**
- * Validates a single scheme object and returns any schema violation messages.
- * @param {unknown} scheme
- * @param {number} index
- * @returns {string[]}
+ * Recursively validates a declarative rule node.
+ * @param {unknown} node
+ * @param {string} path
+ * @param {string[]} errors
  */
-export function validateScheme(scheme, index) {
-  const errors = [];
-  const prefix = `schemes[${index}]`;
-
-  if (!scheme || typeof scheme !== 'object' || Array.isArray(scheme)) {
-    return [`${prefix}: scheme must be an object`];
+function validateRuleNode(node, path, errors) {
+  if (!isPlainObject(node)) {
+    errors.push(`${path}: rule must be an object`);
+    return;
   }
 
-  const requiredStrings = ['id', 'name', 'benefit', 'last_verified'];
-  for (const key of requiredStrings) {
+  for (const branchKey of ['anyOf', 'allOf']) {
+    if (Array.isArray(node[branchKey])) {
+      if (node[branchKey].length === 0) {
+        errors.push(`${path}.${branchKey}: must not be empty`);
+      }
+      node[branchKey].forEach((child, idx) =>
+        validateRuleNode(child, `${path}.${branchKey}[${idx}]`, errors)
+      );
+      return;
+    }
+  }
+
+  validateLeafRule(node, path, errors);
+}
+
+/**
+ * Validates the advisory verify_notes array when present on a scheme.
+ * @param {unknown} verifyNotes
+ * @param {string} prefix
+ * @param {string[]} errors
+ */
+function validateVerifyNotes(verifyNotes, prefix, errors) {
+  if (verifyNotes === undefined) {
+    return;
+  }
+  if (!Array.isArray(verifyNotes)) {
+    errors.push(`${prefix}.verify_notes: must be an array`);
+    return;
+  }
+
+  verifyNotes.forEach((note, nIdx) => {
+    if (!isPlainObject(note)) {
+      errors.push(`${prefix}.verify_notes[${nIdx}]: must be an object`);
+      return;
+    }
+    if (typeof note.key !== 'string' || !/^[a-z0-9_]+$/.test(note.key)) {
+      errors.push(
+        `${prefix}.verify_notes[${nIdx}].key: must be a lowercase snake_case string`
+      );
+    }
+    if (typeof note.text !== 'string' || !note.text.trim()) {
+      errors.push(`${prefix}.verify_notes[${nIdx}].text: must be a non-empty string`);
+    }
+    if (note.informational !== undefined && typeof note.informational !== 'boolean') {
+      errors.push(`${prefix}.verify_notes[${nIdx}].informational: must be a boolean`);
+    }
+  });
+}
+
+/**
+ * Validates required non-empty strings and kebab-case scheme id.
+ * @param {Record<string, any>} scheme
+ * @param {string} prefix
+ * @param {string[]} errors
+ */
+function validateRequiredStrings(scheme, prefix, errors) {
+  for (const key of ['id', 'name', 'benefit', 'last_verified']) {
     if (typeof scheme[key] !== 'string' || !scheme[key].trim()) {
       errors.push(`${prefix}.${key}: must be a non-empty string`);
     }
   }
-
   if (typeof scheme.id === 'string' && !/^[a-z0-9-]+$/.test(scheme.id)) {
     errors.push(`${prefix}.id: must use lowercase kebab-case`);
   }
+}
 
+/**
+ * Validates required string identifiers, scope, category, and benefit score fields.
+ * @param {Record<string, any>} scheme
+ * @param {string} prefix
+ * @param {string[]} errors
+ */
+function validateSchemeMetadata(scheme, prefix, errors) {
+  validateRequiredStrings(scheme, prefix, errors);
   if (!VALID_SCOPES.includes(scheme.scope)) {
     errors.push(`${prefix}.scope: must be "central" or "state"`);
   }
@@ -144,56 +206,19 @@ export function validateScheme(scheme, index) {
   if (!VALID_CATEGORIES.includes(scheme.category)) {
     errors.push(`${prefix}.category: invalid category "${String(scheme.category)}"`);
   }
-  if (
-    typeof scheme.benefit_score !== 'number' ||
-    scheme.benefit_score < 1 ||
-    scheme.benefit_score > 100
-  ) {
+  const score = scheme.benefit_score;
+  if (typeof score !== 'number' || score < 1 || score > 100) {
     errors.push(`${prefix}.benefit_score: must be a number between 1 and 100`);
   }
+}
 
-  if (!scheme.eligibility || !Array.isArray(scheme.eligibility.rules)) {
-    errors.push(`${prefix}.eligibility.rules: must be an array`);
-  } else if (
-    scheme.eligibility.rules.length === 0 &&
-    (!Array.isArray(scheme.verify_notes) || scheme.verify_notes.length === 0)
-  ) {
-    errors.push(
-      `${prefix}.eligibility.rules: must contain at least one rule or verify_notes`
-    );
-  } else {
-    scheme.eligibility.rules.forEach((rule, rIdx) =>
-      validateRuleNode(rule, `${prefix}.eligibility.rules[${rIdx}]`, errors)
-    );
-  }
-
-  if (scheme.verify_notes !== undefined) {
-    if (!Array.isArray(scheme.verify_notes)) {
-      errors.push(`${prefix}.verify_notes: must be an array`);
-    } else {
-      scheme.verify_notes.forEach((note, nIdx) => {
-        if (!note || typeof note !== 'object' || Array.isArray(note)) {
-          errors.push(`${prefix}.verify_notes[${nIdx}]: must be an object`);
-          return;
-        }
-        if (typeof note.key !== 'string' || !/^[a-z0-9_]+$/.test(note.key)) {
-          errors.push(
-            `${prefix}.verify_notes[${nIdx}].key: must be a lowercase snake_case string`
-          );
-        }
-        if (typeof note.text !== 'string' || !note.text.trim()) {
-          errors.push(`${prefix}.verify_notes[${nIdx}].text: must be a non-empty string`);
-        }
-        if (note.informational !== undefined && typeof note.informational !== 'boolean') {
-          errors.push(`${prefix}.verify_notes[${nIdx}].informational: must be a boolean`);
-        }
-        if (note.informational !== undefined && typeof note.informational !== 'boolean') {
-          errors.push(`${prefix}.verify_notes[${nIdx}].informational: must be a boolean`);
-        }
-      });
-    }
-  }
-
+/**
+ * Validates documents, steps, URLs, and verification date fields on a scheme.
+ * @param {Record<string, any>} scheme
+ * @param {string} prefix
+ * @param {string[]} errors
+ */
+function validateSchemeResources(scheme, prefix, errors) {
   if (!isNonEmptyStringArray(scheme.required_documents)) {
     errors.push(`${prefix}.required_documents: must be a non-empty string array`);
   }
@@ -206,14 +231,53 @@ export function validateScheme(scheme, index) {
   if (!isHttpsUrl(scheme.source_url)) {
     errors.push(`${prefix}.source_url: must be a valid https:// URL`);
   }
-  if (
-    typeof scheme.last_verified === 'string' &&
-    (!ISO_DATE_RE.test(scheme.last_verified) ||
-      Number.isNaN(Date.parse(scheme.last_verified)))
-  ) {
+  const dateValid =
+    ISO_DATE_RE.test(scheme.last_verified) &&
+    !Number.isNaN(Date.parse(scheme.last_verified));
+  if (typeof scheme.last_verified === 'string' && !dateValid) {
     errors.push(`${prefix}.last_verified: must be YYYY-MM-DD`);
   }
+}
 
+/**
+ * Validates the eligibility rules block and advisory notes on a scheme.
+ * @param {Record<string, any>} scheme
+ * @param {string} prefix
+ * @param {string[]} errors
+ */
+function validateEligibilityBlock(scheme, prefix, errors) {
+  const rules = scheme.eligibility?.rules;
+  const hasNotes = Array.isArray(scheme.verify_notes) && scheme.verify_notes.length > 0;
+  if (!Array.isArray(rules)) {
+    errors.push(`${prefix}.eligibility.rules: must be an array`);
+  } else if (rules.length === 0 && !hasNotes) {
+    errors.push(
+      `${prefix}.eligibility.rules: must contain at least one rule or verify_notes`
+    );
+  } else {
+    rules.forEach((rule, rIdx) =>
+      validateRuleNode(rule, `${prefix}.eligibility.rules[${rIdx}]`, errors)
+    );
+  }
+  validateVerifyNotes(scheme.verify_notes, prefix, errors);
+}
+
+/**
+ * Validates a single scheme object and returns any schema violation messages.
+ * @param {unknown} scheme
+ * @param {number} index
+ * @returns {string[]}
+ */
+export function validateScheme(scheme, index) {
+  const prefix = `schemes[${index}]`;
+  if (!isPlainObject(scheme)) {
+    return [`${prefix}: scheme must be an object`];
+  }
+
+  const errors = [];
+  validateSchemeMetadata(scheme, prefix, errors);
+  validateEligibilityBlock(scheme, prefix, errors);
+  validateSchemeResources(scheme, prefix, errors);
   return errors;
 }
 
@@ -234,8 +298,7 @@ export function validateSchemesDataset(data) {
 
   const seenIds = new Set();
   data.forEach((scheme, idx) => {
-    const schemeErrors = validateScheme(scheme, idx);
-    errors.push(...schemeErrors);
+    errors.push(...validateScheme(scheme, idx));
     if (scheme && typeof scheme.id === 'string') {
       if (seenIds.has(scheme.id)) {
         errors.push(`Duplicate scheme id: "${scheme.id}"`);

@@ -29,6 +29,26 @@ function normalizePathname(rawUrl) {
 }
 
 /**
+ * Dispatches lightweight GET endpoints (/favicon.ico, /api/config) when matched.
+ * @param {string} pathname
+ * @param {http.ServerResponse} res
+ * @param {boolean} qaEnabled
+ * @returns {boolean} True when response was already handled.
+ */
+function handleMetadataGet(pathname, res, qaEnabled) {
+  if (pathname === '/favicon.ico') {
+    res.writeHead(204, SECURITY_HEADERS);
+    res.end();
+    return true;
+  }
+  if (pathname === '/api/config') {
+    sendJson(res, 200, { qaEnabled });
+    return true;
+  }
+  return false;
+}
+
+/**
  * Handles an incoming HTTP request (used by both local http.Server and Vercel serverless).
  * @param {http.IncomingMessage} req
  * @param {http.ServerResponse} res
@@ -38,14 +58,7 @@ export async function handleRequest(req, res, { qaEnabled = QA_ENABLED } = {}) {
   const method = req.method || 'GET';
   const pathname = normalizePathname(req.url);
 
-  if (method === 'GET' && pathname === '/favicon.ico') {
-    res.writeHead(204, SECURITY_HEADERS);
-    res.end();
-    return;
-  }
-
-  if (method === 'GET' && pathname === '/api/config') {
-    sendJson(res, 200, { qaEnabled });
+  if (method === 'GET' && handleMetadataGet(pathname, res, qaEnabled)) {
     return;
   }
 

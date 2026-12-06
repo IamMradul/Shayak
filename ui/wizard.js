@@ -41,6 +41,115 @@ export function humanizeSlug(slug) {
 }
 
 /**
+ * Builds and appends a numeric input control for number wizard steps.
+ * @param {HTMLElement} container
+ * @param {Record<string, any>} step
+ * @param {unknown} currentVal
+ * @param {string} helpId
+ * @param {Function} t
+ */
+function appendNumberField(container, step, currentVal, helpId, t) {
+  const inputId = `input-${step.id}`;
+  const input = el('input', {
+    id: inputId,
+    name: step.id,
+    type: 'number',
+    inputmode: 'numeric',
+    min: step.min,
+    max: step.max,
+    step: '1',
+    className: 'field-input',
+    placeholder: t(`questions.${step.id}.placeholder`) || step.placeholder,
+    'aria-describedby': helpId,
+  });
+  if (currentVal !== null && currentVal !== undefined) {
+    input.value = String(currentVal);
+  }
+  container.appendChild(
+    el('label', {
+      htmlFor: inputId,
+      className: 'sr-only',
+      text: t(`questions.${step.id}.title`),
+    })
+  );
+  container.appendChild(input);
+}
+
+/**
+ * Builds and appends a `<select>` dropdown control for select wizard steps.
+ * @param {HTMLElement} container
+ * @param {Record<string, any>} step
+ * @param {unknown} currentVal
+ * @param {string} helpId
+ * @param {Function} t
+ */
+function appendSelectField(container, step, currentVal, helpId, t) {
+  const selectId = `input-${step.id}`;
+  const select = el('select', {
+    id: selectId,
+    name: step.id,
+    className: 'field-select',
+    'aria-describedby': helpId,
+  });
+  select.appendChild(
+    el('option', { value: '', text: t(`questions.${step.id}.placeholder`) })
+  );
+  for (const opt of step.options) {
+    const optionEl = el('option', {
+      value: opt,
+      text: t(`options.${step.id}.${opt}`) || humanizeSlug(opt),
+    });
+    if (currentVal === opt) {
+      optionEl.selected = true;
+    }
+    select.appendChild(optionEl);
+  }
+  container.appendChild(
+    el('label', {
+      htmlFor: selectId,
+      className: 'sr-only',
+      text: t(`questions.${step.id}.title`),
+    })
+  );
+  container.appendChild(select);
+}
+
+/**
+ * Builds and appends a radio button `<fieldset>` for radio and boolean steps.
+ * @param {HTMLElement} container
+ * @param {Record<string, any>} step
+ * @param {unknown} currentVal
+ * @param {string} helpId
+ * @param {Function} t
+ */
+function appendRadioFieldset(container, step, currentVal, helpId, t) {
+  const fieldset = el(
+    'fieldset',
+    { className: 'option-grid', 'aria-describedby': helpId },
+    [el('legend', { className: 'sr-only', text: t(`questions.${step.id}.title`) })]
+  );
+
+  for (const opt of step.options) {
+    const optionId = `input-${step.id}-${opt}`;
+    const radio = el('input', { id: optionId, type: 'radio', name: step.id, value: opt });
+    if (String(currentVal) === opt) {
+      radio.checked = true;
+    }
+    const optionText =
+      step.type === 'boolean'
+        ? t(`options.boolean.${opt}`)
+        : t(`options.${step.id}.${opt}`) || humanizeSlug(opt);
+    fieldset.appendChild(
+      el('label', { htmlFor: optionId, className: 'option-label' }, [
+        radio,
+        el('span', { text: optionText }),
+      ])
+    );
+  }
+  container.appendChild(fieldset);
+}
+
+/**
  * Renders the current wizard step and moves keyboard focus to the question heading.
  * @param {Object} params
  * @param {number} params.stepIndex
@@ -56,28 +165,15 @@ export function humanizeSlug(slug) {
  * @param {HTMLElement} params.errorEl
  * @param {boolean} [params.focusHeading]
  */
-export function renderWizardStep({
-  stepIndex,
-  answers,
-  t,
-  container,
-  progressLabel,
-  progressBar,
-  progressFill,
-  backButton,
-  nextButton,
-  skipButton,
-  errorEl,
-  focusHeading = true,
-}) {
+export function renderWizardStep(params) {
+  const { stepIndex, answers, t, container, progressLabel, progressBar, progressFill } =
+    params;
+  const { backButton, nextButton, skipButton, errorEl, focusHeading = true } = params;
   const step = QUESTION_STEPS[stepIndex];
   const total = QUESTION_STEPS.length;
   const currentNum = stepIndex + 1;
 
-  progressLabel.textContent = t('wizard.progress', {
-    current: currentNum,
-    total,
-  });
+  progressLabel.textContent = t('wizard.progress', { current: currentNum, total });
   progressBar.setAttribute('aria-valuenow', String(currentNum));
   progressBar.setAttribute('aria-valuemax', String(total));
   progressFill.className = `progress-fill step-${currentNum}`;
@@ -87,121 +183,33 @@ export function renderWizardStep({
   skipButton.textContent = t('wizard.skip');
   nextButton.textContent =
     stepIndex === total - 1 ? t('wizard.submit') : t('wizard.next');
-
   errorEl.hidden = true;
   errorEl.textContent = '';
 
   clearElement(container);
-
-  const headingId = `question-heading-${step.id}`;
   const helpId = `question-help-${step.id}`;
   const heading = el('h2', {
-    id: headingId,
+    id: `question-heading-${step.id}`,
     className: 'question-heading',
     tabindex: '-1',
     text: t(`questions.${step.id}.title`),
   });
-  const help = el('p', {
-    id: helpId,
-    className: 'question-help',
-    text: t(`questions.${step.id}.help`),
-  });
-
   container.appendChild(heading);
-  container.appendChild(help);
+  container.appendChild(
+    el('p', {
+      id: helpId,
+      className: 'question-help',
+      text: t(`questions.${step.id}.help`),
+    })
+  );
 
   const currentVal = answers[step.id];
-
   if (step.type === 'number') {
-    const inputId = `input-${step.id}`;
-    const label = el('label', {
-      htmlFor: inputId,
-      className: 'sr-only',
-      text: t(`questions.${step.id}.title`),
-    });
-    const input = el('input', {
-      id: inputId,
-      name: step.id,
-      type: 'number',
-      inputmode: 'numeric',
-      min: step.min,
-      max: step.max,
-      step: '1',
-      className: 'field-input',
-      placeholder: t(`questions.${step.id}.placeholder`) || step.placeholder,
-      'aria-describedby': helpId,
-    });
-    if (currentVal !== null && currentVal !== undefined) {
-      input.value = String(currentVal);
-    }
-    container.appendChild(label);
-    container.appendChild(input);
+    appendNumberField(container, step, currentVal, helpId, t);
   } else if (step.type === 'select') {
-    const selectId = `input-${step.id}`;
-    const label = el('label', {
-      htmlFor: selectId,
-      className: 'sr-only',
-      text: t(`questions.${step.id}.title`),
-    });
-    const select = el('select', {
-      id: selectId,
-      name: step.id,
-      className: 'field-select',
-      'aria-describedby': helpId,
-    });
-    select.appendChild(
-      el('option', {
-        value: '',
-        text: t(`questions.${step.id}.placeholder`),
-      })
-    );
-    for (const opt of step.options) {
-      const optionEl = el('option', {
-        value: opt,
-        text: t(`options.${step.id}.${opt}`) || humanizeSlug(opt),
-      });
-      if (currentVal === opt) {
-        optionEl.selected = true;
-      }
-      select.appendChild(optionEl);
-    }
-    container.appendChild(label);
-    container.appendChild(select);
+    appendSelectField(container, step, currentVal, helpId, t);
   } else {
-    const fieldset = el('fieldset', {
-      className: 'option-grid',
-      'aria-describedby': helpId,
-    });
-    fieldset.appendChild(
-      el('legend', {
-        className: 'sr-only',
-        text: t(`questions.${step.id}.title`),
-      })
-    );
-
-    for (const opt of step.options) {
-      const optionId = `input-${step.id}-${opt}`;
-      const radio = el('input', {
-        id: optionId,
-        type: 'radio',
-        name: step.id,
-        value: opt,
-      });
-      if (String(currentVal) === opt) {
-        radio.checked = true;
-      }
-      const optionText =
-        step.type === 'boolean'
-          ? t(`options.boolean.${opt}`)
-          : t(`options.${step.id}.${opt}`) || humanizeSlug(opt);
-
-      const labelEl = el('label', { htmlFor: optionId, className: 'option-label' }, [
-        radio,
-        el('span', { text: optionText }),
-      ]);
-      fieldset.appendChild(labelEl);
-    }
-    container.appendChild(fieldset);
+    appendRadioFieldset(container, step, currentVal, helpId, t);
   }
 
   if (focusHeading) {

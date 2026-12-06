@@ -11,6 +11,47 @@ export function clearElement(container) {
 }
 
 /**
+ * Applies a single attribute or event handler onto a DOM node.
+ * @param {HTMLElement} node
+ * @param {string} key
+ * @param {unknown} value
+ */
+function applyAttribute(node, key, value) {
+  if (value === null || value === undefined || value === false) {
+    return;
+  }
+  if (key === 'className') {
+    node.className = String(value);
+  } else if (key === 'text') {
+    node.textContent = String(value);
+  } else if (key === 'htmlFor') {
+    node.setAttribute('for', String(value));
+  } else if (key.startsWith('on') && typeof value === 'function') {
+    node.addEventListener(key.slice(2).toLowerCase(), value);
+  } else {
+    node.setAttribute(key, value === true ? '' : String(value));
+  }
+}
+
+/**
+ * Appends string, number, or DOM Node children while skipping null/undefined values.
+ * @param {HTMLElement} node
+ * @param {Array<Node|string|number|null|undefined>} children
+ */
+function appendChildren(node, children) {
+  for (const child of children) {
+    if (child === null || child === undefined) {
+      continue;
+    }
+    const childNode =
+      typeof child === 'string' || typeof child === 'number'
+        ? document.createTextNode(String(child))
+        : child;
+    node.appendChild(childNode);
+  }
+}
+
+/**
  * Creates a DOM element safely using attributes and textContent/Node children.
  * @param {string} tag
  * @param {Record<string, unknown>} [attrs]
@@ -19,37 +60,10 @@ export function clearElement(container) {
  */
 export function el(tag, attrs = {}, children = []) {
   const node = document.createElement(tag);
-
   for (const [key, value] of Object.entries(attrs)) {
-    if (value === null || value === undefined || value === false) {
-      continue;
-    }
-    if (key === 'className') {
-      node.className = String(value);
-    } else if (key === 'text') {
-      node.textContent = String(value);
-    } else if (key === 'htmlFor') {
-      node.setAttribute('for', String(value));
-    } else if (key.startsWith('on') && typeof value === 'function') {
-      node.addEventListener(key.slice(2).toLowerCase(), value);
-    } else if (value === true) {
-      node.setAttribute(key, '');
-    } else {
-      node.setAttribute(key, String(value));
-    }
+    applyAttribute(node, key, value);
   }
-
-  for (const child of children) {
-    if (child === null || child === undefined) {
-      continue;
-    }
-    if (typeof child === 'string' || typeof child === 'number') {
-      node.appendChild(document.createTextNode(String(child)));
-    } else {
-      node.appendChild(child);
-    }
-  }
-
+  appendChildren(node, children);
   return node;
 }
 
@@ -64,10 +78,9 @@ export function sanitizeExternalUrl(rawUrl) {
   }
   try {
     const parsed = new URL(rawUrl);
-    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
-      return parsed.href;
-    }
-    return '#';
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:'
+      ? parsed.href
+      : '#';
   } catch {
     return '#';
   }
