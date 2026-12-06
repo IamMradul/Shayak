@@ -229,9 +229,14 @@ a:hover {
     color 160ms var(--ease-out);
 }
 
-.nav-link:hover {
+.nav-link:hover,
+.nav-link.is-active {
   background-color: var(--primary-soft);
   color: var(--primary);
+}
+
+.nav-link.is-active {
+  box-shadow: inset 0 -2px 0 var(--primary);
 }
 
 .lang-control {
@@ -1106,6 +1111,69 @@ a:hover {
   color: var(--text-muted);
 }
 
+/* ---------- Dedicated Info Panels (How It Works / Privacy) ---------- */
+
+.info-panel {
+  scroll-margin-top: 88px;
+  padding: 2rem;
+  box-shadow: var(--shadow-md);
+}
+
+.info-panel[hidden] {
+  display: none;
+}
+
+.info-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.75rem;
+}
+
+.info-title {
+  margin: 0;
+  font-size: clamp(1.3rem, 2.2vw, 1.65rem);
+  font-weight: 700;
+  color: var(--text);
+}
+
+.info-lead {
+  margin: 0 0 1.4rem;
+  max-width: 74ch;
+  color: var(--text-muted);
+  font-size: 1rem;
+}
+
+.info-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.info-tile {
+  padding: 1.2rem;
+  border-radius: var(--radius-md);
+  background: var(--surface-alt);
+  border: 1px solid var(--border-subtle);
+  border-top: 3px solid var(--primary);
+}
+
+.info-tile-title {
+  margin: 0 0 0.45rem;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.info-tile-desc {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.55;
+  color: var(--text-muted);
+}
+
 /* ---------- Q&A Section ---------- */
 
 .qa-card[hidden] {
@@ -1273,6 +1341,10 @@ a:hover {
   .footer-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 1.5rem;
+  }
+
+  .info-cards-grid {
+    grid-template-columns: 1fr;
   }
 }
 

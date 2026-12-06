@@ -154,6 +154,24 @@ export function applyShellTranslations(t, lang, doc = document) {
     ['footer-coverage-text', 'footer.coverageText'],
     ['footer-privacy-heading', 'footer.privacyHeading'],
     ['footer-privacy-text', 'footer.privacyText'],
+    ['btn-back-from-how', 'nav.backToCheck'],
+    ['btn-back-from-privacy', 'nav.backToCheck'],
+    ['info-how-title', 'info.how.title'],
+    ['info-how-lead', 'info.how.lead'],
+    ['info-how-step1-title', 'info.how.step1Title'],
+    ['info-how-step1-desc', 'info.how.step1Desc'],
+    ['info-how-step2-title', 'info.how.step2Title'],
+    ['info-how-step2-desc', 'info.how.step2Desc'],
+    ['info-how-step3-title', 'info.how.step3Title'],
+    ['info-how-step3-desc', 'info.how.step3Desc'],
+    ['info-privacy-title', 'info.privacy.title'],
+    ['info-privacy-lead', 'info.privacy.lead'],
+    ['info-privacy-card1-title', 'info.privacy.card1Title'],
+    ['info-privacy-card1-desc', 'info.privacy.card1Desc'],
+    ['info-privacy-card2-title', 'info.privacy.card2Title'],
+    ['info-privacy-card2-desc', 'info.privacy.card2Desc'],
+    ['info-privacy-card3-title', 'info.privacy.card3Title'],
+    ['info-privacy-card3-desc', 'info.privacy.card3Desc'],
     ['qa-heading', 'qa.heading'],
     ['qa-hint', 'qa.hint'],
     ['qa-label', 'qa.label'],
@@ -213,6 +231,13 @@ async function initApp() {
   const stepDots = document.getElementById('step-dots');
   const profileSnapshotList = document.getElementById('profile-snapshot-list');
   const resultsSection = document.getElementById('results-section');
+  const infoHowPanel = document.getElementById('info-how-it-works');
+  const infoPrivacyPanel = document.getElementById('info-privacy');
+  const backFromHowBtn = document.getElementById('btn-back-from-how');
+  const backFromPrivacyBtn = document.getElementById('btn-back-from-privacy');
+  const navCheckLink = document.getElementById('nav-navigator');
+  const navHowLink = document.getElementById('nav-how-it-works');
+  const navPrivacyLink = document.getElementById('nav-privacy');
   const resultsContainer = document.getElementById('results-container');
   const questionContainer = document.getElementById('question-container');
   const progressLabel = document.getElementById('progress-label');
@@ -251,8 +276,69 @@ async function initApp() {
     }, 30);
   }
 
+  function setActiveNav(tab) {
+    const map = [
+      [navCheckLink, tab === 'check'],
+      [navHowLink, tab === 'how'],
+      [navPrivacyLink, tab === 'privacy'],
+    ];
+    for (const [link, active] of map) {
+      if (!link) {
+        continue;
+      }
+      link.classList.toggle('is-active', active);
+      if (active) {
+        link.setAttribute('aria-current', 'page');
+      } else {
+        link.removeAttribute('aria-current');
+      }
+    }
+  }
+
+  function hideInfoPanels() {
+    if (infoHowPanel) {
+      infoHowPanel.hidden = true;
+    }
+    if (infoPrivacyPanel) {
+      infoPrivacyPanel.hidden = true;
+    }
+  }
+
+  function showInfoPanel(tab) {
+    const panel = tab === 'how' ? infoHowPanel : infoPrivacyPanel;
+    if (!panel) {
+      return;
+    }
+    hideInfoPanels();
+    if (navigatorWorkspace) {
+      navigatorWorkspace.hidden = true;
+    }
+    wizardSection.hidden = true;
+    resultsSection.hidden = true;
+    panel.hidden = false;
+    setActiveNav(tab);
+    panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    panel.focus({ preventScroll: true });
+  }
+
+  function showActiveCheck() {
+    hideInfoPanels();
+    setActiveNav('check');
+    if (state.view === 'results' && state.rankedResults.length > 0) {
+      showResults(false);
+    } else {
+      showWizardStep(false);
+    }
+    const target = state.view === 'results' ? resultsSection : navigatorWorkspace;
+    if (target) {
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
+
   function showWizardStep(focusHeading = true) {
     state.view = 'wizard';
+    hideInfoPanels();
+    setActiveNav('check');
     if (navigatorWorkspace) {
       navigatorWorkspace.hidden = false;
     }
@@ -290,6 +376,8 @@ async function initApp() {
       return;
     }
     state.view = 'results';
+    hideInfoPanels();
+    setActiveNav('check');
     state.rankedResults = rankResults(evaluation.results, evaluation.profile.state);
     if (navigatorWorkspace) {
       navigatorWorkspace.hidden = true;
@@ -376,6 +464,16 @@ async function initApp() {
     }
 
     showWizardStep(false);
+    syncPanelFromHash();
+  }
+
+  function syncPanelFromHash() {
+    const hash = window.location.hash;
+    if (hash === '#how-it-works-card' || hash === '#info-how-it-works') {
+      showInfoPanel('how');
+    } else if (hash === '#footer-privacy' || hash === '#info-privacy') {
+      showInfoPanel('privacy');
+    }
   }
 
   langSelect.addEventListener('change', async () => {
@@ -431,26 +529,30 @@ async function initApp() {
     });
   }
 
+  if (backFromHowBtn) {
+    backFromHowBtn.addEventListener('click', showActiveCheck);
+  }
+  if (backFromPrivacyBtn) {
+    backFromPrivacyBtn.addEventListener('click', showActiveCheck);
+  }
+
+  window.addEventListener('hashchange', syncPanelFromHash);
+
   for (const anchor of document.querySelectorAll(
     '.site-header a[href^="#"], .site-footer a[href^="#"]'
   )) {
     anchor.addEventListener('click', (event) => {
+      event.preventDefault();
       const targetId = anchor.getAttribute('href').slice(1);
-      if (
-        (targetId === 'navigator-workspace' || targetId === 'how-it-works-card') &&
-        state.view === 'results'
-      ) {
-        showWizardStep(false);
-      }
-      const target = document.getElementById(targetId);
-      if (!target) {
+      if (targetId === 'how-it-works-card') {
+        showInfoPanel('how');
         return;
       }
-      event.preventDefault();
-      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      target.classList.add('is-nav-target');
-      window.setTimeout(() => target.classList.remove('is-nav-target'), 1200);
-      target.focus({ preventScroll: true });
+      if (targetId === 'footer-privacy') {
+        showInfoPanel('privacy');
+        return;
+      }
+      showActiveCheck();
     });
   }
 
