@@ -28,4 +28,17 @@ describe('schemes.json dataset validation', () => {
     const result = validateSchemesDataset(schemes);
     assert.equal(result.valid, true, `Schema errors:\n${result.errors.join('\n')}`);
   });
+
+  it('requires https:// official_url and source_url on every scheme', () => {
+    for (const scheme of schemes) {
+      assert.ok(
+        scheme.official_url.startsWith('https://'),
+        `${scheme.id}: official_url must start with https://`
+      );
+      assert.ok(
+        scheme.source_url.startsWith('https://'),
+        `${scheme.id}: source_url must start with https://`
+      );
+    }
+  });
 });

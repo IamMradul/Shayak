@@ -260,9 +260,27 @@ describe('Eligibility evaluator boundary and edge cases', () => {
 
     assert.ok(eligibleIds.includes('atal-pension-yojana'));
     assert.ok(eligibleIds.includes('pmsby'));
-    assert.ok(eligibleIds.includes('pm-vishwakarma'));
     assert.ok(eligibleIds.includes('punjab-ashirwad'));
     assert.ok(eligibleIds.includes('punjab-post-matric-sc'));
+    const vishwakarma = multi.results.find((r) => r.scheme.id === 'pm-vishwakarma');
+    assert.equal(vishwakarma.status, 'maybe');
+  });
+
+  it('never mutates its input profile object', () => {
+    const frozenProfile = Object.freeze({
+      age: 28,
+      gender: 'female',
+      state: 'punjab',
+      occupation: 'farmer',
+      annual_income: 40000,
+      social_category: 'sc',
+      disability_status: false,
+      student_status: false,
+    });
+    const snapshot = JSON.stringify(frozenProfile);
+    const out = evaluateAllSchemes(schemes, frozenProfile);
+    assert.equal(out.valid, true);
+    assert.equal(JSON.stringify(frozenProfile), snapshot);
   });
 });
 
@@ -333,5 +351,44 @@ describe('Ranker and filter helpers', () => {
 
     assert.equal(filtered.length, 1);
     assert.equal(filtered[0].scheme.id, 'punjab-old-age-pension');
+  });
+
+  it('produces stable and deterministic ordering for equal scores', () => {
+    const tied = [
+      {
+        status: 'eligible',
+        scheme: {
+          id: 'z',
+          name: 'Zeta Scheme',
+          scope: 'central',
+          state: 'all',
+          benefit_score: 80,
+        },
+      },
+      {
+        status: 'eligible',
+        scheme: {
+          id: 'a',
+          name: 'Alpha Scheme',
+          scope: 'central',
+          state: 'all',
+          benefit_score: 80,
+        },
+      },
+      {
+        status: 'eligible',
+        scheme: {
+          id: 'm',
+          name: 'Mid Scheme',
+          scope: 'central',
+          state: 'all',
+          benefit_score: 80,
+        },
+      },
+    ];
+    const run1 = rankResults(tied, 'delhi').map((r) => r.scheme.id);
+    const run2 = rankResults(tied.slice().reverse(), 'delhi').map((r) => r.scheme.id);
+    assert.deepEqual(run1, ['a', 'm', 'z']);
+    assert.deepEqual(run2, ['a', 'm', 'z']);
   });
 });

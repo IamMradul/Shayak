@@ -31,17 +31,17 @@ export const VALID_CATEGORIES = Object.freeze([
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
- * Checks whether a string is a valid http(s) URL.
+ * Checks whether a string is a valid https URL.
  * @param {unknown} value
  * @returns {boolean}
  */
-function isHttpUrl(value) {
+function isHttpsUrl(value) {
   if (typeof value !== 'string' || !value.trim()) {
     return false;
   }
   try {
     const parsed = new URL(value);
-    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+    return parsed.protocol === 'https:';
   } catch {
     return false;
   }
@@ -173,11 +173,11 @@ export function validateScheme(scheme, index) {
   if (!isNonEmptyStringArray(scheme.application_steps)) {
     errors.push(`${prefix}.application_steps: must be a non-empty string array`);
   }
-  if (!isHttpUrl(scheme.official_url)) {
-    errors.push(`${prefix}.official_url: must be a valid http(s) URL`);
+  if (!isHttpsUrl(scheme.official_url)) {
+    errors.push(`${prefix}.official_url: must be a valid https:// URL`);
   }
-  if (!isHttpUrl(scheme.source_url)) {
-    errors.push(`${prefix}.source_url: must be a valid http(s) URL`);
+  if (!isHttpsUrl(scheme.source_url)) {
+    errors.push(`${prefix}.source_url: must be a valid https:// URL`);
   }
   if (
     typeof scheme.last_verified === 'string' &&

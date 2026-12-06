@@ -44,7 +44,7 @@
       "Complete Aadhaar e-KYC and save the registration receipt to track status."
     ],
     "official_url": "https://pmkisan.gov.in/",
-    "source_url": "https://www.myscheme.gov.in/schemes/pm-kisan",
+    "source_url": "https://www.myscheme.gov.in/",
     "last_verified": "2026-12-06"
   },
   {
@@ -83,12 +83,12 @@
       "Active mobile number for OTP verification"
     ],
     "application_steps": [
-      "Check if your name appears on the PM-JAY Beneficiary Portal or through the Ayushman App.",
-      "If aged 70 or older, apply directly under the Vaya Vandana senior citizen option using Aadhaar.",
+      "Check if your name appears on the PM-JAY portal or through the Ayushman App.",
+      "If aged 70 or older, apply directly under the senior citizen option using Aadhaar.",
       "Complete Aadhaar e-KYC online or at an empaneled hospital / CSC to download your Ayushman Card."
     ],
-    "official_url": "https://beneficiary.nha.gov.in/",
-    "source_url": "https://nha.gov.in/PM-JAY",
+    "official_url": "https://pmjay.gov.in/",
+    "source_url": "https://nha.gov.in/",
     "last_verified": "2026-12-06"
   },
   {
@@ -125,8 +125,8 @@
       "Fill out the Atal Pension Yojana registration form and choose your pension slab (Rs. 1,000 to Rs. 5,000).",
       "Approve auto-debit from your savings account and nominate a family member."
     ],
-    "official_url": "https://www.npscra.nsdl.co.in/scheme-details.php",
-    "source_url": "https://www.myscheme.gov.in/schemes/apy",
+    "official_url": "https://financialservices.gov.in/",
+    "source_url": "https://www.myscheme.gov.in/",
     "last_verified": "2026-12-06"
   },
   {
@@ -135,7 +135,7 @@
     "scope": "central",
     "state": "all",
     "category": "insurance",
-    "benefit": "Rs. 2,00,000 accidental death and full disability insurance cover (Rs. 1,00,000 for partial disability) at Rs. 20 per year.",
+    "benefit": "Rs. 2,00,000 accidental death and full disability insurance cover (Rs. 1,00,000 for partial disability) at a nominal annual premium.",
     "benefit_score": 70,
     "eligibility": {
       "rules": [
@@ -160,11 +160,11 @@
     ],
     "application_steps": [
       "Log in to your bank's app/net-banking or visit your bank branch.",
-      "Submit the PMSBY consent form and authorize the Rs. 20 annual auto-debit.",
+      "Submit the PMSBY consent form and authorize the annual auto-debit.",
       "Keep the acknowledgment receipt for your nominee."
     ],
     "official_url": "https://www.jansuraksha.gov.in/",
-    "source_url": "https://www.myscheme.gov.in/schemes/pmsby",
+    "source_url": "https://www.myscheme.gov.in/",
     "last_verified": "2026-12-06"
   },
   {
@@ -223,7 +223,7 @@
       "Submit your KYC, bank details, and household declaration at the distributor or online."
     ],
     "official_url": "https://www.pmuy.gov.in/",
-    "source_url": "https://www.myscheme.gov.in/schemes/pmuy",
+    "source_url": "https://www.myscheme.gov.in/",
     "last_verified": "2026-12-06"
   },
   {
@@ -240,7 +240,9 @@
           "field": "age",
           "op": "gte",
           "value": 18,
-          "label": "adult head or co-applicant (age 18+)"
+          "certainty": "maybe",
+          "label": "adult applicant check",
+          "reason": "Applicant or head of household must be legally an adult and must not own a pucca house anywhere in India."
         },
         {
           "field": "annual_income",
@@ -248,7 +250,7 @@
           "value": 600000,
           "certainty": "maybe",
           "label": "PMAY income / housing deprivation check",
-          "reason": "PMAY-U covers EWS (up to Rs. 3 lakh), LIG (up to Rs. 6 lakh), and MIG (up to Rs. 9 lakh in PMAY-U 2.0); PMAY-G uses rural SECC-2011 housing data. Your family must not own a pucca house."
+          "reason": "PMAY-U covers EWS (up to Rs. 3 lakh), LIG (up to Rs. 6 lakh), and MIG (up to Rs. 9 lakh in PMAY-U 2.0); PMAY-G uses rural SECC-2011 housing data."
         }
       ]
     },
@@ -264,7 +266,7 @@
       "Complete Aadhaar verification and wait for field inspection and sanction."
     ],
     "official_url": "https://pmay-urban.gov.in/",
-    "source_url": "https://www.myscheme.gov.in/schemes/pmay-u",
+    "source_url": "https://pmaymis.gov.in/",
     "last_verified": "2026-12-06"
   },
   {
@@ -302,7 +304,7 @@
       "Deposit at least Rs. 250 to open the account and collect the passbook."
     ],
     "official_url": "https://www.nsiindia.gov.in/",
-    "source_url": "https://www.myscheme.gov.in/schemes/ssy",
+    "source_url": "https://www.myscheme.gov.in/",
     "last_verified": "2026-12-06"
   },
   {
@@ -311,7 +313,7 @@
     "scope": "central",
     "state": "all",
     "category": "education",
-    "benefit": "Rs. 12,000 per year (undergraduate) and Rs. 20,000 per year (postgraduate) for meritorious college students.",
+    "benefit": "Financial scholarship for meritorious college and university students from low-income families.",
     "benefit_score": 84,
     "eligibility": {
       "rules": [
@@ -339,7 +341,7 @@
           "value": 450000,
           "certainty": "maybe",
           "label": "family income and Class 12 merit check",
-          "reason": "Guidelines cite Rs. 4.5 lakh (revised up to Rs. 8 lakh in recent cycles); you must also be above the 80th percentile in Class 12 and in a regular college degree course."
+          "reason": "Guidelines cite Rs. 4.5 lakh (updated up to Rs. 8 lakh in some recent cycles); you must also score above the 80th percentile in Class 12 and be in a regular college course."
         }
       ]
     },
@@ -355,7 +357,7 @@
       "Upload marksheets and income certificate, submit, and get your institute to verify it online."
     ],
     "official_url": "https://scholarships.gov.in/",
-    "source_url": "https://www.myscheme.gov.in/schemes/csss-cus",
+    "source_url": "https://www.myscheme.gov.in/",
     "last_verified": "2026-12-06"
   },
   {
@@ -364,7 +366,7 @@
     "scope": "central",
     "state": "all",
     "category": "pension",
-    "benefit": "Monthly central pension (Rs. 200 for ages 60-79; Rs. 500 for age 80+, often topped up by states) for BPL seniors.",
+    "benefit": "Monthly central pension under NSAP (often topped up by states) for elderly citizens in BPL households.",
     "benefit_score": 74,
     "eligibility": {
       "rules": [
@@ -396,7 +398,7 @@
       "Track approval through your local Social Welfare office."
     ],
     "official_url": "https://nsap.nic.in/",
-    "source_url": "https://www.myscheme.gov.in/schemes/ignoaps",
+    "source_url": "https://www.myscheme.gov.in/",
     "last_verified": "2026-12-06"
   },
   {
@@ -405,7 +407,7 @@
     "scope": "central",
     "state": "all",
     "category": "disability",
-    "benefit": "Monthly central disability pension (Rs. 300/month central share, Rs. 500 for 80+, plus state top-up) for BPL adults.",
+    "benefit": "Monthly central disability pension under NSAP (plus state top-up where applicable) for BPL adults with severe disability.",
     "benefit_score": 77,
     "eligibility": {
       "rules": [
@@ -443,7 +445,7 @@
       "Submit BPL proof, disability certificate, and bank account details."
     ],
     "official_url": "https://nsap.nic.in/",
-    "source_url": "https://www.myscheme.gov.in/schemes/igndps",
+    "source_url": "https://www.myscheme.gov.in/",
     "last_verified": "2026-12-06"
   },
   {
@@ -460,7 +462,9 @@
           "field": "age",
           "op": "gte",
           "value": 18,
-          "label": "adult applicant (age 18+)"
+          "certainty": "maybe",
+          "label": "adult urban vendor check",
+          "reason": "Applicant must be an adult urban street vendor holding a Certificate of Vending (CoV), Vendor ID, or Urban Local Body Letter of Recommendation (LoR)."
         },
         {
           "field": "occupation",
@@ -481,7 +485,7 @@
       "Complete mobile OTP and Aadhaar KYC to submit your loan request."
     ],
     "official_url": "https://pmsvanidhi.mohua.gov.in/",
-    "source_url": "https://www.myscheme.gov.in/schemes/pm-svanidhi",
+    "source_url": "https://www.myscheme.gov.in/",
     "last_verified": "2026-12-06"
   },
   {
@@ -490,7 +494,7 @@
     "scope": "central",
     "state": "all",
     "category": "livelihood",
-    "benefit": "Vishwakarma certificate, Rs. 15,000 toolkit grant, skill training stipend (Rs. 500/day), and low-interest loans up to Rs. 3,00,000.",
+    "benefit": "Vishwakarma certificate, up to Rs. 15,000 toolkit e-voucher, skill training stipend, and concessional loans up to Rs. 3,00,000.",
     "benefit_score": 86,
     "eligibility": {
       "rules": [
@@ -504,7 +508,9 @@
           "field": "occupation",
           "op": "in",
           "value": ["artisan"],
-          "label": "traditional artisan or craftsperson"
+          "certainty": "maybe",
+          "label": "18 traditional trades and family limit check",
+          "reason": "Covers 18 specific family-based traditional trades (e.g., carpenter, tailor, blacksmith, potter); limited to one member per family with no PMEGP, Mudra, or SVANidhi loan in the past 5 years."
         }
       ]
     },
@@ -516,11 +522,11 @@
     ],
     "application_steps": [
       "Visit your nearest Common Service Centre (CSC) with your Aadhaar and bank details.",
-      "Select your traditional trade from the 18 eligible trades (such as carpenter, tailor, blacksmith, potter, mason).",
+      "Select your traditional trade from the 18 eligible trades.",
       "Complete three-step verification (Gram Panchayat / ULB, District Committee, and Screening Committee)."
     ],
-    "official_url": "https://pmvishwakarma.gov.in/",
-    "source_url": "https://www.myscheme.gov.in/schemes/pm-vishwakarma",
+    "official_url": "https://www.pmvishwakarma.gov.in/",
+    "source_url": "https://www.myscheme.gov.in/",
     "last_verified": "2026-12-06"
   },
   {
@@ -613,7 +619,7 @@
       "Wait for verification by the Tehsildar / Child Development Project Officer (CDPO)."
     ],
     "official_url": "https://connect.punjab.gov.in/",
-    "source_url": "https://www.myscheme.gov.in/schemes/oap-p",
+    "source_url": "https://sswcd.punjab.gov.in/",
     "last_verified": "2026-12-06"
   },
   {
@@ -636,7 +642,9 @@
           "field": "disability_status",
           "op": "eq",
           "value": true,
-          "label": "person with disability"
+          "certainty": "maybe",
+          "label": "disability percentage check",
+          "reason": "Requires a valid disability certificate showing 50% or more disability (any percentage for mental disability) plus Punjab landholding limits."
         },
         {
           "field": "age",
@@ -786,7 +794,7 @@
       "Submit the form before the deadline so your college can verify and forward it."
     ],
     "official_url": "https://scholarships.punjab.gov.in/",
-    "source_url": "https://socialjustice.punjab.gov.in/",
+    "source_url": "https://scholarships.gov.in/",
     "last_verified": "2026-12-06"
   },
   {
