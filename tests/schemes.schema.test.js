@@ -105,7 +105,10 @@ describe('schemes.json dataset validation', () => {
     assert.ok(validateScheme({ ...schemes[0], verify_notes: 'bad' }, 0).length > 0);
     assert.ok(
       validateScheme(
-        { ...schemes[0], verify_notes: [null, { key: 'BAD', text: ' ' }] },
+        {
+          ...schemes[0],
+          verify_notes: [null, { key: 'BAD', text: ' ', informational: 'yes' }],
+        },
         0
       ).length > 0
     );

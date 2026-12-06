@@ -325,12 +325,19 @@ export function buildExplanationMessages(status, details) {
       },
     });
   }
-  if (details.uncertain.length > 0) {
+  const verifyReasons = [
+    ...details.uncertain.map((u) => ({ key: u.reasonKey, text: u.reason })),
+    ...(details.unresolvedVerifyNotes || []).map((n) => ({
+      key: n.i18nKey,
+      text: n.text,
+    })),
+  ];
+  if (verifyReasons.length > 0) {
     messages.push({
       key: 'explanation.maybe_verify',
       params: {
-        reasonKeys: details.uncertain.map((u) => u.reasonKey),
-        fallbackReasons: details.uncertain.map((u) => u.reason),
+        reasonKeys: verifyReasons.map((r) => r.key),
+        fallbackReasons: verifyReasons.map((r) => r.text),
       },
     });
   }
@@ -340,7 +347,7 @@ export function buildExplanationMessages(status, details) {
 /**
  * Builds a plain-English fallback explanation string from structured evaluation details.
  * @param {'eligible'|'maybe'|'not_eligible'} status
- * @param {{ matched: Array<{text: string, key: string}>, unmet: Array<{text: string, key: string}>, uncertain: Array<{label: string, reason: string}>, missingFields: string[] }} details
+ * @param {{ matched: Array<{text: string, key: string}>, unmet: Array<{text: string, key: string}>, uncertain: Array<{label: string, reason: string}>, missingFields: string[], unresolvedVerifyNotes?: Array<{text: string}> }} details
  * @returns {string}
  */
 export function buildExplanation(status, details) {
@@ -363,10 +370,12 @@ export function buildExplanation(status, details) {
     const names = details.missingFields.map((f) => FIELD_LABELS[f] || f);
     parts.push(`Please provide your ${names.join(', ')} to check full eligibility.`);
   }
-  if (details.uncertain.length > 0) {
-    parts.push(
-      `Needs official verification: ${details.uncertain.map((u) => u.reason).join(' ')}`
-    );
+  const verifyTexts = [
+    ...details.uncertain.map((u) => u.reason),
+    ...(details.unresolvedVerifyNotes || []).map((n) => n.text),
+  ];
+  if (verifyTexts.length > 0) {
+    parts.push(`Needs official verification: ${verifyTexts.join(' ')}`);
   }
   return parts.join(' ');
 }
@@ -380,20 +389,29 @@ export function buildExplanation(status, details) {
 export function evaluateScheme(scheme, profile) {
   const result = evaluateAllOf(scheme.eligibility.rules, profile, scheme.id);
 
-  let status = 'eligible';
-  if (result.outcome === 'unmet') {
-    status = 'not_eligible';
-  } else if (result.outcome === 'missing' || result.outcome === 'uncertain') {
-    status = 'maybe';
-  }
-
   const verifyNotes = Array.isArray(scheme.verify_notes)
     ? scheme.verify_notes.map((note) => ({
         key: note.key,
         text: note.text,
+        informational: Boolean(note.informational),
         i18nKey: `schemes.${scheme.id}.verify_notes.${note.key}`,
       }))
     : [];
+
+  const unresolvedVerifyNotes = verifyNotes.filter((note) => !note.informational);
+
+  let status = 'eligible';
+  if (result.outcome === 'unmet') {
+    status = 'not_eligible';
+  } else if (
+    result.outcome === 'missing' ||
+    result.outcome === 'uncertain' ||
+    unresolvedVerifyNotes.length > 0
+  ) {
+    status = 'maybe';
+  }
+
+  const detailsWithNotes = { ...result, unresolvedVerifyNotes };
 
   return {
     scheme,
@@ -405,8 +423,8 @@ export function evaluateScheme(scheme, profile) {
     uncertainRules: result.uncertain,
     missingFields: result.missingFields,
     verifyNotes,
-    explanationMessages: buildExplanationMessages(status, result),
-    explanation: buildExplanation(status, result),
+    explanationMessages: buildExplanationMessages(status, detailsWithNotes),
+    explanation: buildExplanation(status, detailsWithNotes),
   };
 }
 

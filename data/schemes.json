@@ -107,6 +107,7 @@
     "verify_notes": [
       {
         "key": "bank_account",
+        "informational": true,
         "text": "Requires an active savings bank or Post Office account; income-tax payers are not eligible for government co-contribution."
       }
     ],

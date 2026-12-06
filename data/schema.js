@@ -192,6 +192,9 @@ export function validateScheme(scheme, index) {
         if (typeof note.text !== 'string' || !note.text.trim()) {
           errors.push(`${prefix}.verify_notes[${nIdx}].text: must be a non-empty string`);
         }
+        if (note.informational !== undefined && typeof note.informational !== 'boolean') {
+          errors.push(`${prefix}.verify_notes[${nIdx}].informational: must be a boolean`);
+        }
       });
     }
   }

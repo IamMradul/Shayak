@@ -129,36 +129,38 @@ describe('Eligibility evaluator boundary and edge cases', () => {
       }).status,
       'not_eligible'
     );
-    assert.equal(
-      evaluateScheme(byId['punjab-old-age-pension'], {
-        ...base,
-        gender: 'female',
-        age: 58,
-      }).status,
-      'eligible'
-    );
+    const f58 = evaluateScheme(byId['punjab-old-age-pension'], {
+      ...base,
+      gender: 'female',
+      age: 58,
+    });
+    assert.equal(f58.status, 'maybe');
+    assert.ok(f58.matchedRules.includes('age 58 or older (women)'));
+
     assert.equal(
       evaluateScheme(byId['punjab-old-age-pension'], { ...base, gender: 'male', age: 64 })
         .status,
       'not_eligible'
     );
-    assert.equal(
-      evaluateScheme(byId['punjab-old-age-pension'], { ...base, gender: 'male', age: 65 })
-        .status,
-      'eligible'
-    );
+    const m65 = evaluateScheme(byId['punjab-old-age-pension'], {
+      ...base,
+      gender: 'male',
+      age: 65,
+    });
+    assert.equal(m65.status, 'maybe');
+    assert.ok(m65.matchedRules.includes('age 65 or older (men)'));
   });
 
   it('enforces exact income boundaries on Punjab schemes', () => {
-    assert.equal(
-      evaluateScheme(byId['punjab-old-age-pension'], {
-        state: 'punjab',
-        gender: 'female',
-        age: 60,
-        annual_income: 60000,
-      }).status,
-      'eligible'
-    );
+    const oap60k = evaluateScheme(byId['punjab-old-age-pension'], {
+      state: 'punjab',
+      gender: 'female',
+      age: 60,
+      annual_income: 60000,
+    });
+    assert.equal(oap60k.status, 'maybe');
+    assert.ok(oap60k.matchedRules.includes('annual income Rs. 60,000 or less'));
+
     assert.equal(
       evaluateScheme(byId['punjab-old-age-pension'], {
         state: 'punjab',
@@ -259,14 +261,15 @@ describe('Eligibility evaluator boundary and edge cases', () => {
     assert.equal(nonArtisan.status, 'not_eligible');
   });
 
-  it('keeps proxy conditions as advisory verifyNotes that never change status', () => {
+  it('returns "maybe" for unresolved verify_notes and "eligible" when notes are informational only', () => {
     const farmerHighIncome = evaluateScheme(byId['pm-kisan'], {
       age: 45,
       occupation: 'farmer',
       annual_income: 800000,
     });
-    assert.equal(farmerHighIncome.status, 'eligible');
+    assert.equal(farmerHighIncome.status, 'maybe');
     assert.ok(farmerHighIncome.verifyNotes.length > 0);
+    assert.match(farmerHighIncome.explanation, /Needs official verification/i);
 
     const nonFarmer = evaluateScheme(byId['pm-kisan'], {
       age: 45,
@@ -280,8 +283,14 @@ describe('Eligibility evaluator boundary and edge cases', () => {
       age: 35,
       annual_income: 500000,
     });
-    assert.equal(pmjayUnder70.status, 'eligible');
+    assert.equal(pmjayUnder70.status, 'maybe');
     assert.ok(pmjayUnder70.verifyNotes.length > 0);
+
+    const apy = evaluateScheme(byId['atal-pension-yojana'], {
+      age: 25,
+    });
+    assert.equal(apy.status, 'eligible');
+    assert.ok(apy.verifyNotes.some((n) => n.informational === true));
   });
 
   it('rejects invalid profiles in evaluateAllSchemes and handles multiple matches cleanly', () => {
@@ -295,7 +304,7 @@ describe('Eligibility evaluator boundary and edge cases', () => {
       state: 'punjab',
       occupation: 'artisan',
       annual_income: 30000,
-      social_category: 'general',
+      social_category: 'sc',
       disability_status: false,
       student_status: true,
     });
@@ -307,9 +316,10 @@ describe('Eligibility evaluator boundary and edge cases', () => {
 
     assert.ok(eligibleIds.includes('atal-pension-yojana'));
     assert.ok(eligibleIds.includes('pmsby'));
-    assert.ok(eligibleIds.includes('pm-vishwakarma'));
-    const ashirwad = multi.results.find((r) => r.scheme.id === 'punjab-ashirwad');
-    assert.equal(ashirwad.status, 'maybe');
+    assert.ok(eligibleIds.includes('punjab-ashirwad'));
+    assert.ok(eligibleIds.includes('punjab-post-matric-sc'));
+    const vishwakarma = multi.results.find((r) => r.scheme.id === 'pm-vishwakarma');
+    assert.equal(vishwakarma.status, 'maybe');
   });
 
   it('never mutates its input profile object', () => {
@@ -338,7 +348,7 @@ describe('Ranker and filter helpers', () => {
       state: 'punjab',
       occupation: 'artisan',
       annual_income: 30000,
-      social_category: 'general',
+      social_category: 'sc',
       disability_status: false,
       student_status: true,
     });
@@ -390,7 +400,7 @@ describe('Ranker and filter helpers', () => {
 
     const ranked = rankResults(evaluated.results, 'punjab');
     const filtered = filterResults(ranked, {
-      status: 'eligible',
+      status: 'maybe',
       scope: 'state',
       category: 'pension',
     });

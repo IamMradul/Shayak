@@ -44,22 +44,21 @@ flowchart TD
   NextOrEval -- "No" --> Eval["evaluateAllSchemes(schemes, profile)"]
   Eval --> RuleCheck{"Evaluate allOf / anyOf rules"}
   RuleCheck -- "Strict rule fails" --> NotElig["Status: not_eligible"]
-  RuleCheck -- "Field missing OR certainty = maybe" --> Maybe["Status: maybe (list needed info / official check)"]
-  RuleCheck -- "All hard rules pass" --> Elig["Status: eligible"]
-  NotElig --> Notes["Attach advisory verify_notes (never changes status)"]
-  Maybe --> Notes
-  Elig --> Notes
-  Notes --> Rank["rankResults: status > state match > benefit_score > name"]
+  RuleCheck -- "Field missing, certainty=maybe, or unresolved verify_notes" --> Maybe["Status: maybe (You may qualify - please verify)"]
+  RuleCheck -- "All hard rules pass and notes informational or none" --> Elig["Status: eligible"]
+  NotElig --> Rank["rankResults: status > state match > benefit_score > name"]
+  Maybe --> Rank
+  Elig --> Rank
   Rank --> Render["Render ranked cards, filters, doc checklist & print view"]
 ```
 
 ### Declarative Rule Format
 
-Each scheme in `data/schemes.json` defines `eligibility.rules` using composable `allOf` (AND) and `anyOf` (OR) nodes over leaf rules `{ key, field, op, value, certainty?, label, reason? }`, plus optional advisory `verify_notes` (`[{ key, text }]`):
+Each scheme in `data/schemes.json` defines `eligibility.rules` using composable `allOf` (AND) and `anyOf` (OR) nodes over leaf rules `{ key, field, op, value, certainty?, label, reason? }`, plus optional `verify_notes` (`[{ key, text, informational? }]`):
 
 - Supported operators (`op`): `eq`, `neq`, `in`, `gte`, `lte`, `gt`, `lt`.
-- **Hard rules**: Verified criteria (`state`, `age`, `gender`, `occupation`, `student_status`, `disability_status`, and confirmed Punjab income caps) are evaluated strictly. If any leaf condition evaluates to `false`, it returns `unmet` (`not_eligible`) even if `certainty` is `"maybe"`.
-- **`verify_notes` (advisory only)**: Non-profile or proxy conditions (such as BPL/SECC-2011 list membership, cultivable land ownership, no existing LPG connection, 18 artisan trades, CoV/LoR, 50%/80% disability percentage, or NSP/PMAY cycle income tiers) live in `verify_notes`. These are displayed prominently on each card and **never** mark a user `not_eligible` or alter `status`.
+- **Hard rules**: Verified criteria (`state`, `age`, `gender`, `occupation`, `student_status`, `disability_status`, and confirmed Punjab income caps) are evaluated strictly. If any leaf condition evaluates to `false`, it returns `unmet` (`not_eligible`) regardless of `certainty` or `verify_notes`.
+- **Unresolved `verify_notes` vs `informational`**: Non-profile or proxy conditions (BPL/SECC-2011 lists, cultivable land ownership, no existing LPG connection, 18 artisan trades, CoV/LoR, 50%/80% disability percentage, NSP/PMAY cycle income tiers) live in `verify_notes`. When all hard rules pass and a scheme has unresolved `verify_notes` (`informational !== true`), the engine returns `"maybe"` (**"You may qualify - please verify"**) instead of a plain `"eligible"`, and never marks a user `not_eligible` for an uncollected proxy. Schemes whose hard rules all pass and whose `verify_notes` are absent or purely `informational: true` (such as `atal-pension-yojana`, `pmsby`, `sukanya-samriddhi`, `punjab-post-matric-sc`, `punjab-ashirwad`) return `"eligible"`.
 - **`certainty: "maybe"`**: Reserved for genuine conditional exceptions where our profile cannot disambiguate (`punjab-old-age-pension` for `gender === "other"`, and `punjab-ashirwad` for `social_category === "general"` widow's daughter/Christian family).
 - **Missing fields**: Skipping a question leaves that field `null`; if no hard rule fails, any scheme needing that field is marked `"maybe"` and states which field is needed.
 
@@ -110,39 +109,39 @@ sahayak/
 ### Worked Example Profiles (Actual Engine Output)
 
 1. **62-year-old male farmer in Punjab** (`annual_income: 55000`, `social_category: "general"`, `disability_status: false`, `student_status: false`):
-   - **Eligible (`6`)**:
-     - `punjab-smart-ration-card` — _"You match all checked rules: resident of Punjab."_ · Advisory `verifyNotes`: NFSA Priority Household / AAY verification.
-     - `ayushman-bharat-pmjay` — _"No age, gender, state, or occupation restriction applies in this check; verify official conditions before applying."_ · Advisory `verifyNotes`: 70+ universal cover; under 70 depends on SECC-2011 / state lists.
-     - `pmay-housing` — _"You match all checked rules: adult head or applicant (age 18 or older)."_ · Advisory `verifyNotes`: No pucca house ownership; PMAY-U EWS/LIG/MIG or PMAY-G SECC-2011 data.
-     - `pm-kisan` — _"You match all checked rules: adult farmer (age 18 or older); farmer occupation."_ · Advisory `verifyNotes`: Excludes income-tax payers/officials and requires cultivable land.
-     - `ignoaps` — _"You match all checked rules: age 60 or older."_ · Advisory `verifyNotes`: Requires official BPL household status.
+   - **Eligible (`1`)**:
      - `pmsby` — _"You match all checked rules: age 18 or older; age 70 or younger."_
-   - **May Qualify (`0`)**: None.
+   - **You may qualify - please verify (`5`)**:
+     - `punjab-smart-ration-card` — _"You match: resident of Punjab. Needs official verification: Inclusion depends on NFSA Priority Household (PHH) or Antyodaya Anna Yojana (AAY) verification by Punjab Food & Civil Supplies rather than a single income figure."_
+     - `ayushman-bharat-pmjay` — _"Needs official verification: Senior citizens aged 70 or older are universally covered. For people under 70, eligibility depends on SECC-2011 deprivation or state ration/welfare lists rather than a single income limit."_
+     - `pmay-housing` — _"You match: adult head or applicant (age 18 or older). Needs official verification: Family must not own a pucca house anywhere in India. PMAY-U covers EWS (up to Rs. 3 lakh), LIG (up to Rs. 6 lakh), and MIG (up to Rs. 9 lakh in PMAY-U 2.0); PMAY-G uses rural SECC-2011 housing deprivation data."_
+     - `pm-kisan` — _"You match: adult farmer (age 18 or older); farmer occupation. Needs official verification: PM-KISAN has no fixed income cap, but excludes income-tax payers, government officers, and institutional landholders, and requires cultivable land in your name."_
+     - `ignoaps` — _"You match: age 60 or older. Needs official verification: Requires your household to be listed under official Below Poverty Line (BPL) criteria defined by your state."_
    - **Not Eligible (`11`)**: `punjab-post-matric-sc`, `punjab-old-age-pension` (men require age 65+), `punjab-disability-pension`, `punjab-ashirwad`, `pm-vishwakarma`, `nsp-central-sector`, `pm-ujjwala`, `pm-svanidhi`, `sukanya-samriddhi`, `igndps`, `atal-pension-yojana`.
 
 2. **25-year-old female street vendor in Delhi** (`annual_income: 90000`, `social_category: "obc"`, `disability_status: false`, `student_status: false`):
-   - **Eligible (`6`)**:
-     - `ayushman-bharat-pmjay` — _"No age, gender, state, or occupation restriction applies in this check; verify official conditions before applying."_ · Advisory `verifyNotes`: SECC-2011 / state list check under 70.
-     - `pmay-housing` — _"You match all checked rules: adult head or applicant (age 18 or older)."_ · Advisory `verifyNotes`: No pucca house & PMAY tier/SECC check.
-     - `pm-ujjwala` — _"You match all checked rules: adult woman applicant; age 18 or older."_ · Advisory `verifyNotes`: No existing LPG connection and poor/14-point/AAY/BPL declaration.
-     - `pm-svanidhi` — _"You match all checked rules: adult applicant (age 18 or older); street vendor occupation."_ · Advisory `verifyNotes`: Urban vending + Certificate of Vending (CoV) or ULB LoR.
-     - `atal-pension-yojana` — _"You match all checked rules: age 18 or older; age 40 or younger."_ · Advisory `verifyNotes`: Savings bank/Post Office account required.
+   - **Eligible (`2`)**:
+     - `atal-pension-yojana` — _"You match all checked rules: age 18 or older; age 40 or younger."_ (Informational note: savings bank / Post Office account required).
      - `pmsby` — _"You match all checked rules: age 18 or older; age 70 or younger."_
-   - **May Qualify (`0`)**: None.
+   - **You may qualify - please verify (`4`)**:
+     - `ayushman-bharat-pmjay` — _"Needs official verification: Senior citizens aged 70 or older are universally covered. For people under 70, eligibility depends on SECC-2011 deprivation or state ration/welfare lists rather than a single income limit."_
+     - `pmay-housing` — _"You match: adult head or applicant (age 18 or older). Needs official verification: Family must not own a pucca house anywhere in India. PMAY-U covers EWS (up to Rs. 3 lakh), LIG (up to Rs. 6 lakh), and MIG (up to Rs. 9 lakh in PMAY-U 2.0); PMAY-G uses rural SECC-2011 housing deprivation data."_
+     - `pm-ujjwala` — _"You match: adult woman applicant; age 18 or older. Needs official verification: Household must have no existing LPG connection and qualify under SC/ST, AAY/BPL/SECC-2011, PMAY-G, or the 14-point poor household declaration."_
+     - `pm-svanidhi` — _"You match: adult applicant (age 18 or older); street vendor occupation. Needs official verification: Applicant must vend in an urban area and hold a Certificate of Vending (CoV), Vendor ID, or Urban Local Body Letter of Recommendation (LoR)."_
    - **Not Eligible (`11`)**: `punjab-post-matric-sc`, `punjab-old-age-pension`, `punjab-disability-pension`, `pm-vishwakarma`, `punjab-ashirwad`, `nsp-central-sector`, `punjab-smart-ration-card`, `pm-kisan`, `sukanya-samriddhi`, `igndps`, `ignoaps`.
 
 3. **20-year-old SC student with disability in Punjab** (`occupation: "unemployed"`, `annual_income: 50000`, `social_category: "sc"`, `disability_status: true`, `student_status: true`):
-   - **Eligible (`9`)**:
+   - **Eligible (`3`)**:
      - `punjab-post-matric-sc` — _"You match all checked rules: domicile of Punjab; enrolled post-matric student; Scheduled Caste (SC) student; annual family income Rs. 2,50,000 or less."_
-     - `punjab-disability-pension` — _"You match all checked rules: resident of Punjab; person with disability; age 18 or older; annual income Rs. 60,000 or less."_ · Advisory `verifyNotes`: >= 50% disability certificate & Punjab land limits.
-     - `punjab-smart-ration-card` — _"You match all checked rules: resident of Punjab."_ · Advisory `verifyNotes`: NFSA PHH/AAY verification.
-     - `ayushman-bharat-pmjay` — _"No age, gender, state, or occupation restriction applies in this check; verify official conditions before applying."_ · Advisory `verifyNotes`: SECC-2011 / state list check under 70.
-     - `pmay-housing` — _"You match all checked rules: adult head or applicant (age 18 or older)."_ · Advisory `verifyNotes`: No pucca house & PMAY tier/SECC check.
-     - `nsp-central-sector` — _"You match all checked rules: currently enrolled student; age 18 or older; age 25 or younger."_ · Advisory `verifyNotes`: Rs. 4.5L–8L cycle limit & >80th percentile Class 12 merit.
-     - `igndps` — _"You match all checked rules: age 18 or older; person with disability."_ · Advisory `verifyNotes`: BPL status & >= 80% severe disability.
-     - `atal-pension-yojana` — _"You match all checked rules: age 18 or older; age 40 or younger."_ · Advisory `verifyNotes`: Savings bank/Post Office account required.
+     - `atal-pension-yojana` — _"You match all checked rules: age 18 or older; age 40 or younger."_
      - `pmsby` — _"You match all checked rules: age 18 or older; age 70 or younger."_
-   - **May Qualify (`0`)**: None.
+   - **You may qualify - please verify (`6`)**:
+     - `punjab-disability-pension` — _"You match: resident of Punjab; person with disability; age 18 or older; annual income Rs. 60,000 or less. Needs official verification: Requires a valid disability certificate showing 50% or more disability (any percentage for mental disability) plus Punjab landholding limits."_
+     - `punjab-smart-ration-card` — _"You match: resident of Punjab. Needs official verification: Inclusion depends on NFSA Priority Household (PHH) or Antyodaya Anna Yojana (AAY) verification by Punjab Food & Civil Supplies rather than a single income figure."_
+     - `ayushman-bharat-pmjay` — _"Needs official verification: Senior citizens aged 70 or older are universally covered. For people under 70, eligibility depends on SECC-2011 deprivation or state ration/welfare lists rather than a single income limit."_
+     - `pmay-housing` — _"You match: adult head or applicant (age 18 or older). Needs official verification: Family must not own a pucca house anywhere in India. PMAY-U covers EWS (up to Rs. 3 lakh), LIG (up to Rs. 6 lakh), and MIG (up to Rs. 9 lakh in PMAY-U 2.0); PMAY-G uses rural SECC-2011 housing deprivation data."_
+     - `nsp-central-sector` — _"You match: currently enrolled student; age 18 or older; age 25 or younger. Needs official verification: Family income limits cited across recent NSP cycles range from Rs. 4.5 lakh to Rs. 8 lakh; applicants must also score above the 80th percentile in Class 12 and pursue a regular college degree."_
+     - `igndps` — _"You match: age 18 or older; person with disability. Needs official verification: Requires official BPL household status and a certified severe or multiple disability of 80% or more (or dwarfism)."_
    - **Not Eligible (`8`)**: `punjab-old-age-pension`, `punjab-ashirwad`, `pm-vishwakarma`, `pm-kisan`, `pm-ujjwala`, `pm-svanidhi`, `sukanya-samriddhi`, `ignoaps`.
 
 ---
@@ -181,7 +180,7 @@ ok 7 - Security and safe rendering checks (6/6 passed)
 # suites 7
 # pass 34
 # fail 0
-# duration_ms 204.4836
+# duration_ms 215.712
 ```
 
 #### `npm run test:coverage`
@@ -189,14 +188,14 @@ ok 7 - Security and safe rendering checks (6/6 passed)
 ```text
 file                    | line % | branch % | funcs %
 ------------------------|--------|----------|--------
-data/schema.js          |  99.20 |    98.94 |  100.00
-engine/evaluator.js     |  94.74 |    88.71 |   94.55
+data/schema.js          |  99.21 |    98.97 |  100.00
+engine/evaluator.js     |  94.95 |    87.60 |   94.92
 engine/qa.js            |  86.03 |    61.90 |   88.89
 engine/ranker.js        | 100.00 |    84.00 |  100.00
 engine/validator.js     |  95.58 |    93.55 |  100.00
 i18n/loader.js          |  97.67 |    57.14 |   66.67
 server.js               |  79.26 |    84.21 |   78.57
-all files               |  73.47 |    88.62 |   89.15
+all files               |  73.90 |    87.78 |   89.86
 ```
 
 _(Browser DOM rendering modules in `ui/` are verified via Lighthouse, CSP/DOM static security tests, and pure helper unit tests rather than JSDOM.)_
