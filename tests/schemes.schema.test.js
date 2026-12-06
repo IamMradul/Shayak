@@ -99,7 +99,15 @@ describe('schemes.json dataset validation', () => {
     assert.ok(errs.length >= 15);
     assert.ok(validateScheme({ ...schemes[0], eligibility: {} }, 0).length > 0);
     assert.ok(
-      validateScheme({ ...schemes[0], eligibility: { rules: [] } }, 0).length > 0
+      validateScheme({ ...schemes[0], eligibility: { rules: [] }, verify_notes: [] }, 0)
+        .length > 0
+    );
+    assert.ok(validateScheme({ ...schemes[0], verify_notes: 'bad' }, 0).length > 0);
+    assert.ok(
+      validateScheme(
+        { ...schemes[0], verify_notes: [null, { key: 'BAD', text: ' ' }] },
+        0
+      ).length > 0
     );
   });
 });

@@ -74,6 +74,7 @@ function buildSchemeCard(item, checkedDocs, onToggleDoc, t) {
     unmetRules,
     unmetRuleKeys = [],
     uncertainRules,
+    verifyNotes = [],
     status,
   } = item;
 
@@ -153,6 +154,20 @@ function buildSchemeCard(item, checkedDocs, onToggleDoc, t) {
     whyItems.length > 0 ? el('ul', {}, whyItems) : null,
   ]);
 
+  const verifyNotesSection =
+    verifyNotes.length > 0
+      ? el('div', { className: 'scheme-section' }, [
+          el('h4', { text: t('results.verifyNotesHeading') }),
+          el(
+            'ul',
+            {},
+            verifyNotes.map((note) =>
+              el('li', { text: (note.i18nKey ? t(note.i18nKey) : '') || note.text })
+            )
+          ),
+        ])
+      : null;
+
   const docList = el('ul', { className: 'doc-list' });
   scheme.required_documents.forEach((docName, idx) => {
     const key = `${scheme.id}::${idx}`;
@@ -227,6 +242,9 @@ function buildSchemeCard(item, checkedDocs, onToggleDoc, t) {
   card.appendChild(header);
   card.appendChild(benefitSection);
   card.appendChild(whySection);
+  if (verifyNotesSection) {
+    card.appendChild(verifyNotesSection);
+  }
   card.appendChild(docsSection);
   card.appendChild(stepsSection);
   card.appendChild(footer);

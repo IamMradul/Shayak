@@ -162,12 +162,38 @@ export function validateScheme(scheme, index) {
 
   if (!scheme.eligibility || !Array.isArray(scheme.eligibility.rules)) {
     errors.push(`${prefix}.eligibility.rules: must be an array`);
-  } else if (scheme.eligibility.rules.length === 0) {
-    errors.push(`${prefix}.eligibility.rules: must contain at least one rule`);
+  } else if (
+    scheme.eligibility.rules.length === 0 &&
+    (!Array.isArray(scheme.verify_notes) || scheme.verify_notes.length === 0)
+  ) {
+    errors.push(
+      `${prefix}.eligibility.rules: must contain at least one rule or verify_notes`
+    );
   } else {
     scheme.eligibility.rules.forEach((rule, rIdx) =>
       validateRuleNode(rule, `${prefix}.eligibility.rules[${rIdx}]`, errors)
     );
+  }
+
+  if (scheme.verify_notes !== undefined) {
+    if (!Array.isArray(scheme.verify_notes)) {
+      errors.push(`${prefix}.verify_notes: must be an array`);
+    } else {
+      scheme.verify_notes.forEach((note, nIdx) => {
+        if (!note || typeof note !== 'object' || Array.isArray(note)) {
+          errors.push(`${prefix}.verify_notes[${nIdx}]: must be an object`);
+          return;
+        }
+        if (typeof note.key !== 'string' || !/^[a-z0-9_]+$/.test(note.key)) {
+          errors.push(
+            `${prefix}.verify_notes[${nIdx}].key: must be a lowercase snake_case string`
+          );
+        }
+        if (typeof note.text !== 'string' || !note.text.trim()) {
+          errors.push(`${prefix}.verify_notes[${nIdx}].text: must be a non-empty string`);
+        }
+      });
+    }
   }
 
   if (!isNonEmptyStringArray(scheme.required_documents)) {

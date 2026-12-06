@@ -22,18 +22,15 @@
           "op": "in",
           "value": ["farmer"],
           "label": "farmer occupation"
-        },
-        {
-          "key": "tax_proxy",
-          "field": "annual_income",
-          "op": "gte",
-          "value": 0,
-          "certainty": "maybe",
-          "label": "non-income-tax-payer proxy",
-          "reason": "PM-KISAN has no fixed income cap, but excludes income-tax payers, government officers, and institutional landholders, and requires cultivable land in your name."
         }
       ]
     },
+    "verify_notes": [
+      {
+        "key": "tax_and_land",
+        "text": "PM-KISAN has no fixed income cap, but excludes income-tax payers, government officers, and institutional landholders, and requires cultivable land in your name."
+      }
+    ],
     "required_documents": [
       "Aadhaar Card",
       "Land ownership records (Khasra / Khatauni)",
@@ -59,29 +56,14 @@
     "benefit": "Up to Rs. 5,00,000 per family per year for cashless hospital care at empaneled public and private hospitals.",
     "benefit_score": 96,
     "eligibility": {
-      "rules": [
-        {
-          "anyOf": [
-            {
-              "key": "age_70_universal",
-              "field": "age",
-              "op": "gte",
-              "value": 70,
-              "label": "senior citizen aged 70 or older (universal cover)"
-            },
-            {
-              "key": "secc_deprivation",
-              "field": "annual_income",
-              "op": "lte",
-              "value": 250000,
-              "certainty": "maybe",
-              "label": "SECC-2011 or state deprivation check",
-              "reason": "For people under 70, PM-JAY checks SECC-2011 deprivation or state ration/welfare lists rather than a single fixed income limit."
-            }
-          ]
-        }
-      ]
+      "rules": []
     },
+    "verify_notes": [
+      {
+        "key": "secc_or_70plus",
+        "text": "Senior citizens aged 70 or older are universally covered. For people under 70, eligibility depends on SECC-2011 deprivation or state ration/welfare lists rather than a single income limit."
+      }
+    ],
     "required_documents": [
       "Aadhaar Card",
       "Ration Card or SECC / state family eligibility ID",
@@ -122,6 +104,12 @@
         }
       ]
     },
+    "verify_notes": [
+      {
+        "key": "bank_account",
+        "text": "Requires an active savings bank or Post Office account; income-tax payers are not eligible for government co-contribution."
+      }
+    ],
     "required_documents": [
       "Aadhaar Card",
       "Active savings bank account or Post Office savings account",
@@ -199,31 +187,15 @@
           "op": "gte",
           "value": 18,
           "label": "age 18 or older"
-        },
-        {
-          "anyOf": [
-            {
-              "key": "sc_st_check",
-              "field": "social_category",
-              "op": "in",
-              "value": ["sc", "st"],
-              "certainty": "maybe",
-              "label": "SC/ST or deprived household check",
-              "reason": "Applicant must also have no existing LPG connection in the household and belong to an eligible poor household."
-            },
-            {
-              "key": "poor_household_check",
-              "field": "annual_income",
-              "op": "lte",
-              "value": 200000,
-              "certainty": "maybe",
-              "label": "low-income / 14-point poor household declaration",
-              "reason": "Eligibility depends on AAY/BPL/SECC-2011 status or 14-point poor household declaration and having no existing LPG connection."
-            }
-          ]
         }
       ]
     },
+    "verify_notes": [
+      {
+        "key": "poor_household_and_no_lpg",
+        "text": "Household must have no existing LPG connection and qualify under SC/ST, AAY/BPL/SECC-2011, PMAY-G, or the 14-point poor household declaration."
+      }
+    ],
     "required_documents": [
       "Aadhaar Card (identity and address proof)",
       "Ration Card or self-declaration for migrant families",
@@ -250,25 +222,20 @@
     "eligibility": {
       "rules": [
         {
-          "key": "adult_head_check",
+          "key": "age_min_18",
           "field": "age",
           "op": "gte",
           "value": 18,
-          "certainty": "maybe",
-          "label": "adult applicant check",
-          "reason": "Applicant or head of household must be legally an adult and must not own a pucca house anywhere in India."
-        },
-        {
-          "key": "income_housing_check",
-          "field": "annual_income",
-          "op": "lte",
-          "value": 900000,
-          "certainty": "maybe",
-          "label": "PMAY income / housing deprivation check",
-          "reason": "PMAY-U covers EWS (up to Rs. 3 lakh), LIG (up to Rs. 6 lakh), and MIG (up to Rs. 9 lakh in PMAY-U 2.0); PMAY-G uses rural SECC-2011 housing data."
+          "label": "adult head or applicant (age 18 or older)"
         }
       ]
     },
+    "verify_notes": [
+      {
+        "key": "income_and_no_pucca_house",
+        "text": "Family must not own a pucca house anywhere in India. PMAY-U covers EWS (up to Rs. 3 lakh), LIG (up to Rs. 6 lakh), and MIG (up to Rs. 9 lakh in PMAY-U 2.0); PMAY-G uses rural SECC-2011 housing deprivation data."
+      }
+    ],
     "required_documents": [
       "Aadhaar Card of applicant and family members",
       "Income certificate or salary proof",
@@ -354,18 +321,15 @@
           "op": "lte",
           "value": 25,
           "label": "age 25 or younger"
-        },
-        {
-          "key": "income_merit_check",
-          "field": "annual_income",
-          "op": "lte",
-          "value": 800000,
-          "certainty": "maybe",
-          "label": "family income and Class 12 merit check",
-          "reason": "Guidelines cite Rs. 4.5 lakh (updated up to Rs. 8 lakh in some recent cycles); you must also score above the 80th percentile in Class 12 and be in a regular college course."
         }
       ]
     },
+    "verify_notes": [
+      {
+        "key": "income_and_merit",
+        "text": "Family income limits cited across recent NSP cycles range from Rs. 4.5 lakh to Rs. 8 lakh; applicants must also score above the 80th percentile in Class 12 and pursue a regular college degree."
+      }
+    ],
     "required_documents": [
       "Aadhaar Card and NSP One-Time Registration (OTR)",
       "Class 12 marksheet",
@@ -397,18 +361,15 @@
           "op": "gte",
           "value": 60,
           "label": "age 60 or older"
-        },
-        {
-          "key": "bpl_check",
-          "field": "annual_income",
-          "op": "lte",
-          "value": 100000,
-          "certainty": "maybe",
-          "label": "Below Poverty Line (BPL) household check",
-          "reason": "IGNOAPS requires your household to be listed under official Below Poverty Line (BPL) criteria defined by your state."
         }
       ]
     },
+    "verify_notes": [
+      {
+        "key": "bpl_household",
+        "text": "Requires your household to be listed under official Below Poverty Line (BPL) criteria defined by your state."
+      }
+    ],
     "required_documents": [
       "Aadhaar Card",
       "Age proof (Birth certificate, Voter ID, or Aadhaar)",
@@ -447,18 +408,15 @@
           "op": "eq",
           "value": true,
           "label": "person with disability"
-        },
-        {
-          "key": "bpl_severe_disability",
-          "field": "annual_income",
-          "op": "lte",
-          "value": 100000,
-          "certainty": "maybe",
-          "label": "BPL status and 80%+ severe disability check",
-          "reason": "IGNDPS requires BPL household status and a certified severe or multiple disability of 80% or more (or dwarfism)."
         }
       ]
     },
+    "verify_notes": [
+      {
+        "key": "bpl_and_severe_disability",
+        "text": "Requires official BPL household status and a certified severe or multiple disability of 80% or more (or dwarfism)."
+      }
+    ],
     "required_documents": [
       "Aadhaar Card",
       "UDID Card or Medical Board Disability Certificate (80%+)",
@@ -485,13 +443,11 @@
     "eligibility": {
       "rules": [
         {
-          "key": "adult_vendor_check",
+          "key": "age_min_18",
           "field": "age",
           "op": "gte",
           "value": 18,
-          "certainty": "maybe",
-          "label": "adult urban vendor check",
-          "reason": "Applicant must be an adult urban street vendor holding a Certificate of Vending (CoV), Vendor ID, or Urban Local Body Letter of Recommendation (LoR)."
+          "label": "adult applicant (age 18 or older)"
         },
         {
           "key": "street_vendor",
@@ -502,6 +458,12 @@
         }
       ]
     },
+    "verify_notes": [
+      {
+        "key": "ulb_vending_certificate",
+        "text": "Applicant must vend in an urban area and hold a Certificate of Vending (CoV), Vendor ID, or Urban Local Body Letter of Recommendation (LoR)."
+      }
+    ],
     "required_documents": [
       "Aadhaar Card and Voter ID / PAN Card",
       "Certificate of Vending (CoV), Vendor ID, or Urban Local Body Letter of Recommendation (LoR)",
@@ -534,16 +496,20 @@
           "label": "age 18 or older"
         },
         {
-          "key": "artisan_trades_check",
+          "key": "artisan_occupation",
           "field": "occupation",
           "op": "in",
           "value": ["artisan"],
-          "certainty": "maybe",
-          "label": "18 traditional trades and family limit check",
-          "reason": "Covers 18 specific family-based traditional trades (e.g., carpenter, tailor, blacksmith, potter); limited to one member per family with no PMEGP, Mudra, or SVANidhi loan in the past 5 years."
+          "label": "traditional artisan or craftsperson"
         }
       ]
     },
+    "verify_notes": [
+      {
+        "key": "eligible_trades_and_family_cap",
+        "text": "Covers 18 specific family-based traditional trades (e.g., carpenter, tailor, blacksmith, potter); limited to one member per family with no PMEGP, Mudra, or SVANidhi loan in the past 5 years."
+      }
+    ],
     "required_documents": [
       "Aadhaar Card",
       "Ration Card",
@@ -645,6 +611,12 @@
         }
       ]
     },
+    "verify_notes": [
+      {
+        "key": "land_and_house_limits",
+        "text": "Spouses together must not own more than 2.5 acres of irrigated land (or 5 acres of dry land) or an urban house larger than 200 sq meters."
+      }
+    ],
     "required_documents": [
       "Aadhaar Card and Punjab residence proof",
       "Age proof (Birth certificate, Matriculation certificate, or Voter ID)",
@@ -678,13 +650,11 @@
           "label": "resident of Punjab"
         },
         {
-          "key": "disability_pct_check",
+          "key": "disability_status",
           "field": "disability_status",
           "op": "eq",
           "value": true,
-          "certainty": "maybe",
-          "label": "disability percentage check",
-          "reason": "Requires a valid disability certificate showing 50% or more disability (any percentage for mental disability) plus Punjab landholding limits."
+          "label": "person with disability"
         },
         {
           "key": "age_min_18",
@@ -702,6 +672,12 @@
         }
       ]
     },
+    "verify_notes": [
+      {
+        "key": "disability_pct_and_land",
+        "text": "Requires a valid disability certificate showing 50% or more disability (any percentage for mental disability) plus Punjab landholding limits."
+      }
+    ],
     "required_documents": [
       "Aadhaar Card and Punjab residence proof",
       "UDID Card or Civil Surgeon Disability Certificate (50% or more disability)",
@@ -865,18 +841,15 @@
           "op": "eq",
           "value": "punjab",
           "label": "resident of Punjab"
-        },
-        {
-          "key": "nfsa_verification",
-          "field": "annual_income",
-          "op": "lte",
-          "value": 100000,
-          "certainty": "maybe",
-          "label": "NFSA Priority Household / AAY verification",
-          "reason": "Smart Ration Card inclusion depends on NFSA Priority Household / AAY criteria verified by Punjab Food & Civil Supplies rather than a single income figure."
         }
       ]
     },
+    "verify_notes": [
+      {
+        "key": "nfsa_criteria",
+        "text": "Inclusion depends on NFSA Priority Household (PHH) or Antyodaya Anna Yojana (AAY) verification by Punjab Food & Civil Supplies rather than a single income figure."
+      }
+    ],
     "required_documents": [
       "Aadhaar Cards of all family members",
       "Punjab address proof",

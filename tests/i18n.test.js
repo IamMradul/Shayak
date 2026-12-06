@@ -83,6 +83,12 @@ describe('i18n translation files and lazy loader', () => {
         }
       }
 
+      if (Array.isArray(scheme.verify_notes)) {
+        for (const note of scheme.verify_notes) {
+          requiredKeys.push(`schemes.${scheme.id}.verify_notes.${note.key}`);
+        }
+      }
+
       for (const key of requiredKeys) {
         assert.ok(Object.hasOwn(en, key), `en.json missing ${key}`);
         assert.ok(Object.hasOwn(hi, key), `hi.json missing ${key}`);

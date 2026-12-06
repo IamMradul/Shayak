@@ -280,6 +280,9 @@ export function evaluateRuleNode(node, profile, schemeId = '') {
  */
 export function buildExplanationMessages(status, details) {
   if (status === 'eligible') {
+    if (details.matched.length === 0) {
+      return [{ key: 'explanation.eligible_open', params: {} }];
+    }
     return [
       {
         key: 'explanation.eligible',
@@ -342,6 +345,9 @@ export function buildExplanationMessages(status, details) {
  */
 export function buildExplanation(status, details) {
   if (status === 'eligible') {
+    if (details.matched.length === 0) {
+      return 'No age, gender, state, or occupation restriction applies in this check; verify official conditions before applying.';
+    }
     return `You match all checked rules: ${details.matched.map((m) => m.text).join('; ')}.`;
   }
 
@@ -381,6 +387,14 @@ export function evaluateScheme(scheme, profile) {
     status = 'maybe';
   }
 
+  const verifyNotes = Array.isArray(scheme.verify_notes)
+    ? scheme.verify_notes.map((note) => ({
+        key: note.key,
+        text: note.text,
+        i18nKey: `schemes.${scheme.id}.verify_notes.${note.key}`,
+      }))
+    : [];
+
   return {
     scheme,
     status,
@@ -390,6 +404,7 @@ export function evaluateScheme(scheme, profile) {
     unmetRuleKeys: result.unmet.map((u) => u.key),
     uncertainRules: result.uncertain,
     missingFields: result.missingFields,
+    verifyNotes,
     explanationMessages: buildExplanationMessages(status, result),
     explanation: buildExplanation(status, result),
   };

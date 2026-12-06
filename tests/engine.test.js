@@ -222,35 +222,66 @@ describe('Eligibility evaluator boundary and edge cases', () => {
     assert.match(res.explanation, /annual income/i);
   });
 
-  it('marks schemes "maybe" when a rule has uncertain threshold, and "eligible" when universal branch passes', () => {
-    const under70 = evaluateScheme(byId['ayushman-bharat-pmjay'], {
-      age: 45,
-      annual_income: 150000,
+  it('marks schemes "maybe" when a certainty "maybe" rule applies, and "eligible" when strict branch passes', () => {
+    const generalAshirwad = evaluateScheme(byId['punjab-ashirwad'], {
+      state: 'punjab',
+      gender: 'female',
+      age: 22,
+      annual_income: 30000,
+      social_category: 'general',
     });
-    assert.equal(under70.status, 'maybe');
-    assert.ok(under70.uncertainRules.length > 0);
+    assert.equal(generalAshirwad.status, 'maybe');
+    assert.ok(generalAshirwad.uncertainRules.length > 0);
 
-    const age70Plus = evaluateScheme(byId['ayushman-bharat-pmjay'], {
-      age: 70,
-      annual_income: 800000,
+    const scAshirwad = evaluateScheme(byId['punjab-ashirwad'], {
+      state: 'punjab',
+      gender: 'female',
+      age: 22,
+      annual_income: 30000,
+      social_category: 'sc',
     });
-    assert.equal(age70Plus.status, 'eligible');
+    assert.equal(scAshirwad.status, 'eligible');
   });
 
   it('marks schemes "not_eligible" when a certainty "maybe" rule fails its base condition', () => {
-    const nonDisabled = evaluateScheme(byId['punjab-disability-pension'], {
+    const underAgeOther = evaluateScheme(byId['punjab-old-age-pension'], {
       state: 'punjab',
-      disability_status: false,
-      age: 30,
+      gender: 'other',
+      age: 50,
       annual_income: 40000,
     });
-    assert.equal(nonDisabled.status, 'not_eligible');
+    assert.equal(underAgeOther.status, 'not_eligible');
 
     const nonArtisan = evaluateScheme(byId['pm-vishwakarma'], {
       age: 30,
       occupation: 'farmer',
     });
     assert.equal(nonArtisan.status, 'not_eligible');
+  });
+
+  it('keeps proxy conditions as advisory verifyNotes that never change status', () => {
+    const farmerHighIncome = evaluateScheme(byId['pm-kisan'], {
+      age: 45,
+      occupation: 'farmer',
+      annual_income: 800000,
+    });
+    assert.equal(farmerHighIncome.status, 'eligible');
+    assert.ok(farmerHighIncome.verifyNotes.length > 0);
+
+    const nonFarmer = evaluateScheme(byId['pm-kisan'], {
+      age: 45,
+      occupation: 'salaried',
+      annual_income: 100000,
+    });
+    assert.equal(nonFarmer.status, 'not_eligible');
+    assert.ok(nonFarmer.verifyNotes.length > 0);
+
+    const pmjayUnder70 = evaluateScheme(byId['ayushman-bharat-pmjay'], {
+      age: 35,
+      annual_income: 500000,
+    });
+    assert.equal(pmjayUnder70.status, 'eligible');
+    assert.ok(pmjayUnder70.verifyNotes.length > 0);
   });
 
   it('rejects invalid profiles in evaluateAllSchemes and handles multiple matches cleanly', () => {
@@ -264,7 +295,7 @@ describe('Eligibility evaluator boundary and edge cases', () => {
       state: 'punjab',
       occupation: 'artisan',
       annual_income: 30000,
-      social_category: 'sc',
+      social_category: 'general',
       disability_status: false,
       student_status: true,
     });
@@ -276,10 +307,9 @@ describe('Eligibility evaluator boundary and edge cases', () => {
 
     assert.ok(eligibleIds.includes('atal-pension-yojana'));
     assert.ok(eligibleIds.includes('pmsby'));
-    assert.ok(eligibleIds.includes('punjab-ashirwad'));
-    assert.ok(eligibleIds.includes('punjab-post-matric-sc'));
-    const vishwakarma = multi.results.find((r) => r.scheme.id === 'pm-vishwakarma');
-    assert.equal(vishwakarma.status, 'maybe');
+    assert.ok(eligibleIds.includes('pm-vishwakarma'));
+    const ashirwad = multi.results.find((r) => r.scheme.id === 'punjab-ashirwad');
+    assert.equal(ashirwad.status, 'maybe');
   });
 
   it('never mutates its input profile object', () => {
@@ -308,7 +338,7 @@ describe('Ranker and filter helpers', () => {
       state: 'punjab',
       occupation: 'artisan',
       annual_income: 30000,
-      social_category: 'sc',
+      social_category: 'general',
       disability_status: false,
       student_status: true,
     });
