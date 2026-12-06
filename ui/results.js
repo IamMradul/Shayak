@@ -114,7 +114,7 @@ function buildSchemeCard(item, checkedDocs, onToggleDoc, t) {
     ]),
   ]);
 
-  const benefitSection = el('div', { className: 'scheme-section' }, [
+  const benefitSection = el('div', { className: 'scheme-section scheme-benefit' }, [
     el('h4', { text: t('results.benefitHeading') }),
     el('p', { text: localizedBenefit }),
   ]);
@@ -148,19 +148,19 @@ function buildSchemeCard(item, checkedDocs, onToggleDoc, t) {
     );
   }
 
-  const whySection = el('div', { className: 'scheme-section' }, [
+  const whySection = el('div', { className: 'scheme-section scheme-why' }, [
     el('h4', { text: t('results.whyHeading') }),
     el('p', { text: formatLocalizedExplanation(item, t) }),
-    whyItems.length > 0 ? el('ul', {}, whyItems) : null,
+    whyItems.length > 0 ? el('ul', { className: 'why-list' }, whyItems) : null,
   ]);
 
   const verifyNotesSection =
     verifyNotes.length > 0
-      ? el('div', { className: 'scheme-section' }, [
+      ? el('div', { className: 'scheme-section scheme-verify' }, [
           el('h4', { text: t('results.verifyNotesHeading') }),
           el(
             'ul',
-            {},
+            { className: 'verify-list' },
             verifyNotes.map((note) =>
               el('li', { text: (note.i18nKey ? t(note.i18nKey) : '') || note.text })
             )
@@ -321,17 +321,17 @@ export function renderResultsView({
   ]);
 
   const stats = el('div', { className: 'summary-stats' }, [
-    el('div', { className: 'stat-box' }, [
+    el('div', { className: 'stat-box stat-eligible' }, [
       el('span', { className: 'stat-value', text: String(eligibleCount) }),
-      el('span', { text: t('results.status.eligible') }),
+      el('span', { className: 'stat-label', text: t('results.status.eligible') }),
     ]),
-    el('div', { className: 'stat-box' }, [
+    el('div', { className: 'stat-box stat-maybe' }, [
       el('span', { className: 'stat-value', text: String(maybeCount) }),
-      el('span', { text: t('results.status.maybe') }),
+      el('span', { className: 'stat-label', text: t('results.status.maybe') }),
     ]),
-    el('div', { className: 'stat-box' }, [
+    el('div', { className: 'stat-box stat-not-eligible' }, [
       el('span', { className: 'stat-value', text: String(notEligibleCount) }),
-      el('span', { text: t('results.status.not_eligible') }),
+      el('span', { className: 'stat-label', text: t('results.status.not_eligible') }),
     ]),
   ]);
 

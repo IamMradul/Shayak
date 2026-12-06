@@ -195,6 +195,9 @@ export function validateScheme(scheme, index) {
         if (note.informational !== undefined && typeof note.informational !== 'boolean') {
           errors.push(`${prefix}.verify_notes[${nIdx}].informational: must be a boolean`);
         }
+        if (note.informational !== undefined && typeof note.informational !== 'boolean') {
+          errors.push(`${prefix}.verify_notes[${nIdx}].informational: must be a boolean`);
+        }
       });
     }
   }
