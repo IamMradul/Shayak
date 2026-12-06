@@ -4,11 +4,14 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { resolve, dirname, posix as pathPosix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { EventEmitter } from 'node:events';
 import handleRequest, {
   TRACED_ASSET_PATHS,
   createAppServer,
   resolveSafePath,
 } from '../server.js';
+import { serveStaticFile } from '../server/static.js';
+import { handleQaQuestion, handleQaRoute, readLimitedBody } from '../server/qa-route.js';
 import { answerQuestionFromSchemes } from '../engine/qa.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -69,6 +72,9 @@ describe('Security and safe rendering checks', () => {
 
     const blockedPaths = [
       '/server.js',
+      '/server/headers.js',
+      '/server/static.js',
+      '/server/qa-route.js',
       '/package.json',
       '/.env',
       '/tests/',
@@ -328,5 +334,76 @@ describe('Security and safe rendering checks', () => {
       { qaEnabled: true }
     );
     assert.equal(qaTooBig.statusCode, 413);
+  });
+
+  it('handles body stream errors, LLM Q&A proxy fallback, and non-file static checks', async () => {
+    const okStream = new EventEmitter();
+    const okPromise = readLimitedBody(okStream);
+    okStream.emit('data', Buffer.from('{"question":"hello"}'));
+    okStream.emit('end');
+    assert.equal(await okPromise, '{"question":"hello"}');
+
+    const bigStream = new EventEmitter();
+    const bigPromise = readLimitedBody(bigStream);
+    bigStream.emit('data', Buffer.alloc(17000, 97));
+    bigStream.emit('data', Buffer.from('ignored-after-settle'));
+    bigStream.emit('end');
+    bigStream.emit('error', new Error('ignored'));
+    await assert.rejects(bigPromise, (err) => err.statusCode === 413);
+
+    const errStream = new EventEmitter();
+    const errPromise = readLimitedBody(errStream);
+    errStream.emit('error', new Error('stream reset'));
+    await assert.rejects(errPromise, /stream reset/);
+
+    const makeMockRes = () => {
+      const state = { statusCode: 0, body: '' };
+      return {
+        state,
+        res: {
+          writeHead(code) {
+            state.statusCode = code;
+          },
+          end(chunk) {
+            state.body = chunk ? String(chunk) : '';
+          },
+        },
+      };
+    };
+
+    const dirMock = makeMockRes();
+    await serveStaticFile('/index.html', 'GET', dirMock.res, async () => ({
+      isFile: () => false,
+    }));
+    assert.equal(dirMock.state.statusCode, 404);
+
+    const badLenMock = makeMockRes();
+    await handleQaRoute({ body: { question: 'x'.repeat(501) } }, badLenMock.res, true);
+    assert.equal(badLenMock.state.statusCode, 400);
+
+    const prevUrl = process.env.LLM_API_URL;
+    const prevKey = process.env.LLM_API_KEY;
+    try {
+      process.env.LLM_API_URL = 'https://llm.example.test/v1/chat';
+      process.env.LLM_API_KEY = 'test-key';
+
+      const llmOk = await handleQaQuestion('PM-KISAN?', schemes, async () => ({
+        ok: true,
+        async json() {
+          return { choices: [{ message: { content: '  Grounded LLM reply.  ' } }] };
+        },
+      }));
+      assert.equal(llmOk.answer, 'Grounded LLM reply.');
+
+      const llmFallback = await handleQaQuestion('PM-KISAN', schemes, async () => ({
+        ok: false,
+      }));
+      assert.match(llmFallback.answer, /Kisan Samman Nidhi/i);
+    } finally {
+      if (prevUrl === undefined) delete process.env.LLM_API_URL;
+      else process.env.LLM_API_URL = prevUrl;
+      if (prevKey === undefined) delete process.env.LLM_API_KEY;
+      else process.env.LLM_API_KEY = prevKey;
+    }
   });
 });

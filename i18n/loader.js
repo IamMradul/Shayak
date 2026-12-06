@@ -3,7 +3,7 @@
  */
 
 export const SUPPORTED_LANGS = Object.freeze(['en', 'hi', 'pa']);
-export const DEFAULT_LANG = 'en';
+const DEFAULT_LANG = 'en';
 
 /**
  * Formats {var} placeholders in a translation string safely.
@@ -11,7 +11,7 @@ export const DEFAULT_LANG = 'en';
  * @param {Record<string, string|number>} [vars]
  * @returns {string}
  */
-export function formatTemplate(template, vars = {}) {
+function formatTemplate(template, vars = {}) {
   return String(template).replace(/\{(\w+)\}/g, (_, key) =>
     vars[key] !== undefined ? String(vars[key]) : `{${key}}`
   );

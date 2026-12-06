@@ -16,10 +16,27 @@
 
     <header class="site-header">
       <div class="container header-inner">
-        <div class="brand-row">
-          <span class="brand-mark" aria-hidden="true">S</span>
+        <a href="#navigator-workspace" class="brand-row brand-link">
+          <span class="brand-mark" aria-hidden="true">
+            <svg class="brand-svg" viewBox="0 0 36 36" width="24" height="24" fill="none">
+              <path
+                d="M18 4L29 9.2V17.4C29 24.4 24.2 29.8 18 32C11.8 29.8 7 24.4 7 17.4V9.2L18 4Z"
+                stroke="#ffffff"
+                stroke-width="2.2"
+                stroke-linejoin="round"
+              />
+              <path
+                d="M13 18.2L16.5 21.7L23.5 14.5"
+                stroke="#ffffff"
+                stroke-width="2.4"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+              <circle cx="25.5" cy="10.5" r="2.2" fill="#fbbf24" />
+            </svg>
+          </span>
           <span class="site-title" id="app-title">Sahayak</span>
-        </div>
+        </a>
 
         <nav class="site-nav" aria-label="Primary">
           <a href="#navigator-workspace" id="nav-navigator" class="nav-link"
@@ -62,7 +79,7 @@
     <main id="main-content" class="container main-shell" tabindex="-1">
       <div id="sr-live" class="sr-only" aria-live="polite" aria-atomic="true"></div>
 
-      <div id="navigator-workspace" class="workspace-grid">
+      <div id="navigator-workspace" class="workspace-grid" tabindex="-1">
         <div class="workspace-primary">
           <section
             id="wizard-section"
@@ -145,6 +162,7 @@
             id="how-it-works-card"
             class="card sidebar-card"
             aria-labelledby="guide-title"
+            tabindex="-1"
           >
             <h2 id="guide-title" class="sidebar-title">How Results Are Matched</h2>
             <ul class="guide-list">
@@ -217,31 +235,94 @@
       </section>
     </main>
 
-    <footer id="footer-privacy" class="site-footer">
-      <div class="container footer-grid">
-        <div class="footer-col footer-brand-col">
-          <div class="brand-row">
-            <span class="brand-mark brand-mark-footer" aria-hidden="true">S</span>
-            <span class="footer-brand-name" id="footer-brand-name">Sahayak</span>
+    <footer id="footer-privacy" class="site-footer" tabindex="-1">
+      <div class="container">
+        <div class="footer-grid">
+          <div class="footer-col footer-brand-col">
+            <div class="brand-row">
+              <span class="brand-mark brand-mark-footer" aria-hidden="true">
+                <svg
+                  class="brand-svg"
+                  viewBox="0 0 36 36"
+                  width="20"
+                  height="20"
+                  fill="none"
+                >
+                  <path
+                    d="M18 4L29 9.2V17.4C29 24.4 24.2 29.8 18 32C11.8 29.8 7 24.4 7 17.4V9.2L18 4Z"
+                    stroke="#ffffff"
+                    stroke-width="2.2"
+                    stroke-linejoin="round"
+                  />
+                  <path
+                    d="M13 18.2L16.5 21.7L23.5 14.5"
+                    stroke="#ffffff"
+                    stroke-width="2.4"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                  <circle cx="25.5" cy="10.5" r="2.2" fill="#fbbf24" />
+                </svg>
+              </span>
+              <span class="footer-brand-name" id="footer-brand-name">Sahayak</span>
+            </div>
+            <p id="footer-tagline" class="footer-tagline">
+              Independent citizen guide to Indian welfare schemes.
+            </p>
+            <p id="footer-privacy-badge" class="footer-pill">
+              Browser-Only • Zero Data Stored
+            </p>
           </div>
-          <p id="footer-text" class="footer-copy">
+
+          <div class="footer-col">
+            <h2 id="footer-links-heading" class="footer-heading">Quick Links</h2>
+            <ul class="footer-nav">
+              <li>
+                <a
+                  href="#navigator-workspace"
+                  id="footer-link-navigator"
+                  class="footer-nav-link"
+                  >Eligibility Check</a
+                >
+              </li>
+              <li>
+                <a
+                  href="#how-it-works-card"
+                  id="footer-link-how-it-works"
+                  class="footer-nav-link"
+                  >How It Works</a
+                >
+              </li>
+              <li>
+                <a href="#footer-privacy" id="footer-link-privacy" class="footer-nav-link"
+                  >Privacy</a
+                >
+              </li>
+            </ul>
+          </div>
+
+          <div class="footer-col">
+            <h2 id="footer-coverage-heading" class="footer-heading">Scheme Coverage</h2>
+            <p id="footer-coverage-text" class="footer-copy">
+              17 Central and Punjab welfare schemes checked offline with official
+              reference links.
+            </p>
+          </div>
+
+          <div class="footer-col">
+            <h2 id="footer-privacy-heading" class="footer-heading">
+              Zero Data Retention
+            </h2>
+            <p id="footer-privacy-text" class="footer-copy">
+              No login, cookies, tracking, or server-side profile storage.
+            </p>
+          </div>
+        </div>
+
+        <div class="footer-bottom">
+          <p id="footer-text" class="footer-bottom-text">
             Sahayak does not store personal details or connect to Aadhaar/bank systems.
             Check each scheme's official portal for current dates and forms.
-          </p>
-        </div>
-
-        <div class="footer-col">
-          <h2 id="footer-coverage-heading" class="footer-heading">Scheme Coverage</h2>
-          <p id="footer-coverage-text" class="footer-copy">
-            17 Central and Punjab welfare schemes checked offline with official reference
-            links.
-          </p>
-        </div>
-
-        <div class="footer-col">
-          <h2 id="footer-privacy-heading" class="footer-heading">Zero Data Retention</h2>
-          <p id="footer-privacy-text" class="footer-copy">
-            No login, cookies, tracking, or server-side profile storage.
           </p>
         </div>
       </div>

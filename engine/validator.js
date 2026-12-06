@@ -82,7 +82,7 @@ const MAX_INCOME = 1_000_000_000;
  * @param {unknown} value
  * @returns {boolean}
  */
-export function isBlank(value) {
+function isBlank(value) {
   return (
     value === null ||
     value === undefined ||
@@ -143,7 +143,7 @@ export function validateAnnualIncome(rawValue) {
  * @param {string} errorCode
  * @returns {{ valid: boolean, value: string|null, errorCode: string|null }}
  */
-export function validateEnum(rawValue, allowedValues, errorCode) {
+function validateEnum(rawValue, allowedValues, errorCode) {
   if (isBlank(rawValue)) {
     return { valid: true, value: null, errorCode: null };
   }
@@ -163,7 +163,7 @@ export function validateEnum(rawValue, allowedValues, errorCode) {
  * @param {string} errorCode
  * @returns {{ valid: boolean, value: boolean|null, errorCode: string|null }}
  */
-export function validateBoolean(rawValue, errorCode) {
+function validateBoolean(rawValue, errorCode) {
   if (isBlank(rawValue)) {
     return { valid: true, value: null, errorCode: null };
   }

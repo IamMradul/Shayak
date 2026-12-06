@@ -7,17 +7,25 @@ import { filterResults } from '../engine/ranker.js';
 import { clearElement, el, sanitizeExternalUrl } from './dom.js';
 import { humanizeSlug } from './wizard.js';
 
+const MESSAGE_LIST_FIELDS = Object.freeze([
+  ['ruleKeys', 'fallbackRules', 'rules', '; '],
+  ['fieldKeys', 'fallbackFields', 'fields', ', '],
+  ['reasonKeys', 'fallbackReasons', 'reasons', ' '],
+]);
+
 /**
- * Builds a status badge element for a scheme card.
- * @param {'eligible'|'maybe'|'not_eligible'} status
+ * Resolves a paired list of translation keys and fallback strings, joined for template substitution.
+ * @param {string[]} keys
+ * @param {string[]|undefined} fallbacks
  * @param {Function} t
- * @returns {HTMLElement}
+ * @param {string} joiner
+ * @returns {string}
  */
-function buildStatusBadge(status, t) {
-  return el('span', {
-    className: `badge badge-${status}`,
-    text: t(`results.status.${status}`),
-  });
+function resolveMessageList(keys, fallbacks, t, joiner) {
+  return keys
+    .map((k, idx) => (k ? t(k) : '') || fallbacks?.[idx] || '')
+    .filter(Boolean)
+    .join(joiner);
 }
 
 /**
@@ -34,23 +42,11 @@ export function formatLocalizedExplanation(item, t) {
   return item.explanationMessages
     .map((msg) => {
       const p = msg.params || {};
-      if (Array.isArray(p.ruleKeys)) {
-        const rules = p.ruleKeys
-          .map((k, idx) => (k ? t(k) : '') || p.fallbackRules?.[idx] || '')
-          .filter(Boolean);
-        return t(msg.key, { rules: rules.join('; ') }) || item.explanation;
-      }
-      if (Array.isArray(p.fieldKeys)) {
-        const fields = p.fieldKeys
-          .map((k, idx) => (k ? t(k) : '') || p.fallbackFields?.[idx] || '')
-          .filter(Boolean);
-        return t(msg.key, { fields: fields.join(', ') }) || item.explanation;
-      }
-      if (Array.isArray(p.reasonKeys)) {
-        const reasons = p.reasonKeys
-          .map((k, idx) => (k ? t(k) : '') || p.fallbackReasons?.[idx] || '')
-          .filter(Boolean);
-        return t(msg.key, { reasons: reasons.join(' ') }) || item.explanation;
+      for (const [keysProp, fallbackProp, varName, joiner] of MESSAGE_LIST_FIELDS) {
+        if (Array.isArray(p[keysProp])) {
+          const joined = resolveMessageList(p[keysProp], p[fallbackProp], t, joiner);
+          return t(msg.key, { [varName]: joined }) || item.explanation;
+        }
       }
       return t(msg.key) || item.explanation;
     })
@@ -59,52 +55,34 @@ export function formatLocalizedExplanation(item, t) {
 }
 
 /**
- * Builds a single scheme card including why, document checklist, steps, and official links.
- * @param {Record<string, any>} item
- * @param {Set<string>} checkedDocs
- * @param {Function} onToggleDoc
+ * Builds the top header and metadata badges of a scheme card.
+ * @param {Record<string, any>} scheme
+ * @param {'eligible'|'maybe'|'not_eligible'} status
  * @param {Function} t
  * @returns {HTMLElement}
  */
-function buildSchemeCard(item, checkedDocs, onToggleDoc, t) {
-  const {
-    scheme,
-    matchedRules,
-    matchedRuleKeys = [],
-    unmetRules,
-    unmetRuleKeys = [],
-    uncertainRules,
-    verifyNotes = [],
-    status,
-  } = item;
-
-  const card = el('article', {
-    className: `card scheme-card status-${status}`,
-    'aria-labelledby': `scheme-title-${scheme.id}`,
-  });
-
+function buildSchemeHeader(scheme, status, t) {
   const stateLabel =
     scheme.scope === 'state'
       ? t(`options.state.${scheme.state}`) || humanizeSlug(scheme.state)
       : '';
-
   const scopeText =
     scheme.scope === 'state'
       ? `${t('results.scope.state')} (${stateLabel})`
       : t('results.scope.central');
 
-  const localizedName = t(`schemes.${scheme.id}.name`) || scheme.name;
-  const localizedBenefit = t(`schemes.${scheme.id}.benefit`) || scheme.benefit;
-
-  const header = el('div', { className: 'scheme-top' }, [
+  return el('div', { className: 'scheme-top' }, [
     el('div', {}, [
       el('h3', {
         id: `scheme-title-${scheme.id}`,
         className: 'scheme-title',
-        text: localizedName,
+        text: t(`schemes.${scheme.id}.name`) || scheme.name,
       }),
       el('div', { className: 'badge-row' }, [
-        buildStatusBadge(status, t),
+        el('span', {
+          className: `badge badge-${status}`,
+          text: t(`results.status.${status}`),
+        }),
         el('span', { className: 'badge badge-meta', text: scopeText }),
         el('span', {
           className: 'badge badge-meta',
@@ -113,11 +91,22 @@ function buildSchemeCard(item, checkedDocs, onToggleDoc, t) {
       ]),
     ]),
   ]);
+}
 
-  const benefitSection = el('div', { className: 'scheme-section scheme-benefit' }, [
-    el('h4', { text: t('results.benefitHeading') }),
-    el('p', { text: localizedBenefit }),
-  ]);
+/**
+ * Builds the "Why you got this result" section with matched, uncertain, and unmet bullet points.
+ * @param {Record<string, any>} item
+ * @param {Function} t
+ * @returns {HTMLElement}
+ */
+function buildWhySection(item, t) {
+  const {
+    matchedRules = [],
+    matchedRuleKeys = [],
+    unmetRules = [],
+    unmetRuleKeys = [],
+    uncertainRules = [],
+  } = item;
 
   const localizedMatched = matchedRules.map(
     (fallback, idx) => (matchedRuleKeys[idx] ? t(matchedRuleKeys[idx]) : '') || fallback
@@ -129,127 +118,272 @@ function buildSchemeCard(item, checkedDocs, onToggleDoc, t) {
   const whyItems = [];
   if (localizedMatched.length > 0) {
     whyItems.push(
-      el('li', {
-        text: `${t('results.matchedPrefix')} ${localizedMatched.join(', ')}`,
-      })
+      el('li', { text: `${t('results.matchedPrefix')} ${localizedMatched.join(', ')}` })
     );
   }
-  if (uncertainRules.length > 0) {
-    for (const u of uncertainRules) {
-      const reasonText = (u.reasonKey ? t(u.reasonKey) : '') || u.reason;
-      whyItems.push(el('li', { text: `${t('results.verifyPrefix')} ${reasonText}` }));
-    }
+  for (const u of uncertainRules) {
+    const reasonText = (u.reasonKey ? t(u.reasonKey) : '') || u.reason;
+    whyItems.push(el('li', { text: `${t('results.verifyPrefix')} ${reasonText}` }));
   }
   if (localizedUnmet.length > 0) {
     whyItems.push(
-      el('li', {
-        text: `${t('results.unmetPrefix')} ${localizedUnmet.join(', ')}`,
-      })
+      el('li', { text: `${t('results.unmetPrefix')} ${localizedUnmet.join(', ')}` })
     );
   }
 
-  const whySection = el('div', { className: 'scheme-section scheme-why' }, [
+  return el('div', { className: 'scheme-section scheme-why' }, [
     el('h4', { text: t('results.whyHeading') }),
     el('p', { text: formatLocalizedExplanation(item, t) }),
     whyItems.length > 0 ? el('ul', { className: 'why-list' }, whyItems) : null,
   ]);
+}
 
-  const verifyNotesSection =
-    verifyNotes.length > 0
-      ? el('div', { className: 'scheme-section scheme-verify' }, [
-          el('h4', { text: t('results.verifyNotesHeading') }),
-          el(
-            'ul',
-            { className: 'verify-list' },
-            verifyNotes.map((note) =>
-              el('li', { text: (note.i18nKey ? t(note.i18nKey) : '') || note.text })
-            )
-          ),
-        ])
-      : null;
+/**
+ * Builds the optional advisory verification notes panel for a scheme card.
+ * @param {Array<{ key: string, text: string, i18nKey?: string }>} verifyNotes
+ * @param {Function} t
+ * @returns {HTMLElement | null}
+ */
+function buildVerifyNotesSection(verifyNotes, t) {
+  if (!Array.isArray(verifyNotes) || verifyNotes.length === 0) {
+    return null;
+  }
+  return el('div', { className: 'scheme-section scheme-verify' }, [
+    el('h4', { text: t('results.verifyNotesHeading') }),
+    el(
+      'ul',
+      { className: 'verify-list' },
+      verifyNotes.map((note) =>
+        el('li', { text: (note.i18nKey ? t(note.i18nKey) : '') || note.text })
+      )
+    ),
+  ]);
+}
 
-  const docList = el('ul', { className: 'doc-list' });
-  scheme.required_documents.forEach((docName, idx) => {
+/**
+ * Builds the interactive required-documents checklist section.
+ * @param {Record<string, any>} scheme
+ * @param {Set<string>} checkedDocs
+ * @param {Function} onToggleDoc
+ * @param {Function} t
+ * @returns {HTMLElement}
+ */
+function buildDocumentsSection(scheme, checkedDocs, onToggleDoc, t) {
+  const items = scheme.required_documents.map((docName, idx) => {
     const key = `${scheme.id}::${idx}`;
     const checkboxId = `doc-${scheme.id}-${idx}`;
-    const checkbox = el('input', {
-      id: checkboxId,
-      type: 'checkbox',
-    });
+    const checkbox = el('input', { id: checkboxId, type: 'checkbox' });
     checkbox.checked = checkedDocs.has(key);
-    checkbox.addEventListener('change', () => {
-      onToggleDoc(key, checkbox.checked);
-    });
+    checkbox.addEventListener('change', () => onToggleDoc(key, checkbox.checked));
 
     const localizedDoc = t(`schemes.${scheme.id}.docs.${idx}`) || docName;
-    docList.appendChild(
-      el('li', { className: 'doc-item' }, [
-        el('label', { htmlFor: checkboxId }, [
-          checkbox,
-          el('span', { text: localizedDoc }),
-        ]),
-      ])
-    );
+    return el('li', { className: 'doc-item' }, [
+      el('label', { htmlFor: checkboxId }, [
+        checkbox,
+        el('span', { text: localizedDoc }),
+      ]),
+    ]);
   });
 
-  const docsSection = el('div', { className: 'scheme-section' }, [
+  return el('div', { className: 'scheme-section' }, [
     el('h4', { text: t('results.documentsHeading') }),
-    docList,
+    el('ul', { className: 'doc-list' }, items),
   ]);
+}
 
-  const stepsList = el(
-    'ol',
-    { className: 'steps-list' },
-    scheme.application_steps.map((stepText, idx) =>
-      el('li', { text: t(`schemes.${scheme.id}.steps.${idx}`) || stepText })
-    )
+/**
+ * Builds the numbered "How to Apply" list section.
+ * @param {Record<string, any>} scheme
+ * @param {Function} t
+ * @returns {HTMLElement}
+ */
+function buildStepsSection(scheme, t) {
+  const stepItems = scheme.application_steps.map((stepText, idx) =>
+    el('li', { text: t(`schemes.${scheme.id}.steps.${idx}`) || stepText })
   );
-
-  const stepsSection = el('div', { className: 'scheme-section' }, [
+  return el('div', { className: 'scheme-section' }, [
     el('h4', { text: t('results.stepsHeading') }),
-    stepsList,
+    el('ol', { className: 'steps-list' }, stepItems),
   ]);
+}
 
-  const officialHref = sanitizeExternalUrl(scheme.official_url);
-  const sourceHref = sanitizeExternalUrl(scheme.source_url);
-
-  const footer = el('div', { className: 'scheme-footer' }, [
+/**
+ * Builds the scheme card footer containing sanitized portal and reference links.
+ * @param {Record<string, any>} scheme
+ * @param {Function} t
+ * @returns {HTMLElement}
+ */
+function buildSchemeFooter(scheme, t) {
+  return el('div', { className: 'scheme-footer' }, [
     el('div', {}, [
       el('a', {
-        href: officialHref,
+        href: sanitizeExternalUrl(scheme.official_url),
         target: '_blank',
         rel: 'noopener noreferrer',
         className: 'btn btn-ghost',
         text: t('results.officialLink'),
       }),
     ]),
-    el(
-      'span',
-      {
-        text: `${t('results.verifiedOn')} ${scheme.last_verified} · `,
-      },
-      [
-        el('a', {
-          href: sourceHref,
-          target: '_blank',
-          rel: 'noopener noreferrer',
-          text: t('results.sourceLink'),
-        }),
-      ]
-    ),
+    el('span', { text: `${t('results.verifiedOn')} ${scheme.last_verified} · ` }, [
+      el('a', {
+        href: sanitizeExternalUrl(scheme.source_url),
+        target: '_blank',
+        rel: 'noopener noreferrer',
+        text: t('results.sourceLink'),
+      }),
+    ]),
   ]);
+}
 
-  card.appendChild(header);
-  card.appendChild(benefitSection);
+/**
+ * Builds a single scheme card including why, document checklist, steps, and official links.
+ * @param {Record<string, any>} item
+ * @param {Set<string>} checkedDocs
+ * @param {Function} onToggleDoc
+ * @param {Function} t
+ * @returns {HTMLElement}
+ */
+function buildSchemeCard(item, checkedDocs, onToggleDoc, t) {
+  const { scheme, verifyNotes = [], status } = item;
+
+  const benefitSection = el('div', { className: 'scheme-section scheme-benefit' }, [
+    el('h4', { text: t('results.benefitHeading') }),
+    el('p', { text: t(`schemes.${scheme.id}.benefit`) || scheme.benefit }),
+  ]);
 
   const bodyGrid = el('div', { className: 'scheme-body-grid' }, [
-    el('div', { className: 'scheme-col' }, [whySection, verifyNotesSection]),
-    el('div', { className: 'scheme-col' }, [docsSection, stepsSection]),
+    el('div', { className: 'scheme-col' }, [
+      buildWhySection(item, t),
+      buildVerifyNotesSection(verifyNotes, t),
+    ]),
+    el('div', { className: 'scheme-col' }, [
+      buildDocumentsSection(scheme, checkedDocs, onToggleDoc, t),
+      buildStepsSection(scheme, t),
+    ]),
   ]);
 
-  card.appendChild(bodyGrid);
-  card.appendChild(footer);
-  return card;
+  return el(
+    'article',
+    {
+      className: `card scheme-card status-${status}`,
+      'aria-labelledby': `scheme-title-${scheme.id}`,
+    },
+    [
+      buildSchemeHeader(scheme, status, t),
+      benefitSection,
+      bodyGrid,
+      buildSchemeFooter(scheme, t),
+    ]
+  );
+}
+
+/**
+ * Counts evaluated schemes by eligibility status.
+ * @param {Array<Record<string, any>>} rankedResults
+ */
+function countStatuses(rankedResults) {
+  const counts = { eligible: 0, maybe: 0, not_eligible: 0 };
+  for (const r of rankedResults) {
+    if (Object.hasOwn(counts, r.status)) {
+      counts[r.status] += 1;
+    }
+  }
+  return counts;
+}
+
+/**
+ * Builds the results summary stat cards grid.
+ * @param {{ eligible: number, maybe: number, not_eligible: number }} counts
+ * @param {Function} t
+ * @returns {HTMLElement}
+ */
+function buildSummaryStats(counts, t) {
+  const statSpecs = [
+    ['stat-eligible', counts.eligible, 'results.status.eligible'],
+    ['stat-maybe', counts.maybe, 'results.status.maybe'],
+    ['stat-not-eligible', counts.not_eligible, 'results.status.not_eligible'],
+  ];
+
+  return el(
+    'div',
+    { className: 'summary-stats' },
+    statSpecs.map(([cls, value, labelKey]) =>
+      el('div', { className: `stat-box ${cls}` }, [
+        el('span', { className: 'stat-value', text: String(value) }),
+        el('span', { className: 'stat-label', text: t(labelKey) }),
+      ])
+    )
+  );
+}
+
+/**
+ * Builds a single labeled `<select>` filter control.
+ * @param {{ id: string, label: string, value: string, options: Array<[string, string]>, onChange: (val: string) => void }} spec
+ * @returns {HTMLElement}
+ */
+function createFilterGroup({ id, label, value, options, onChange }) {
+  const selectEl = el(
+    'select',
+    { id, className: 'field-select' },
+    options.map(([optVal, optText]) => el('option', { value: optVal, text: optText }))
+  );
+  selectEl.value = value;
+  selectEl.addEventListener('change', () => onChange(selectEl.value));
+
+  return el('div', { className: 'filter-group' }, [
+    el('label', { htmlFor: id, text: label }),
+    selectEl,
+  ]);
+}
+
+/**
+ * Builds the 3-select filter bar for status, scope, and category.
+ * @param {{ status: string, scope: string, category: string }} filters
+ * @param {Function} onFilterChange
+ * @param {Function} t
+ * @returns {HTMLElement}
+ */
+function buildFiltersBar(filters, onFilterChange, t) {
+  const specs = [
+    {
+      id: 'filter-status',
+      label: t('results.filters.statusLabel'),
+      value: filters.status,
+      options: [
+        ['all', t('results.filters.allStatuses')],
+        ['eligible', t('results.status.eligible')],
+        ['maybe', t('results.status.maybe')],
+        ['not_eligible', t('results.status.not_eligible')],
+      ],
+      onChange: (status) => onFilterChange({ ...filters, status }),
+    },
+    {
+      id: 'filter-scope',
+      label: t('results.filters.scopeLabel'),
+      value: filters.scope,
+      options: [
+        ['all', t('results.filters.allScopes')],
+        ['central', t('results.scope.central')],
+        ['state', t('results.scope.state')],
+      ],
+      onChange: (scope) => onFilterChange({ ...filters, scope }),
+    },
+    {
+      id: 'filter-category',
+      label: t('results.filters.categoryLabel'),
+      value: filters.category,
+      options: [
+        ['all', t('results.filters.allCategories')],
+        ...VALID_CATEGORIES.map((cat) => [
+          cat,
+          t(`categories.${cat}`) || humanizeSlug(cat),
+        ]),
+      ],
+      onChange: (category) => onFilterChange({ ...filters, category }),
+    },
+  ];
+
+  return el('div', { className: 'card filters-bar' }, specs.map(createFilterGroup));
 }
 
 /**
@@ -278,12 +412,7 @@ export function renderResultsView({
 }) {
   clearElement(container);
 
-  const eligibleCount = rankedResults.filter((r) => r.status === 'eligible').length;
-  const maybeCount = rankedResults.filter((r) => r.status === 'maybe').length;
-  const notEligibleCount = rankedResults.filter(
-    (r) => r.status === 'not_eligible'
-  ).length;
-
+  const counts = countStatuses(rankedResults);
   const filtered = filterResults(rankedResults, filters);
 
   const heading = el('h2', {
@@ -291,20 +420,6 @@ export function renderResultsView({
     className: 'question-heading',
     tabindex: '-1',
     text: t('results.heading'),
-  });
-
-  const editBtn = el('button', {
-    type: 'button',
-    className: 'btn btn-secondary',
-    text: t('results.editAnswers'),
-    onClick: onRestart,
-  });
-
-  const printBtn = el('button', {
-    type: 'button',
-    className: 'btn btn-primary',
-    text: t('results.printSummary'),
-    onClick: () => window.print(),
   });
 
   const header = el('div', { className: 'results-header' }, [
@@ -318,96 +433,35 @@ export function renderResultsView({
         }),
       }),
     ]),
-    el('div', { className: 'results-actions' }, [editBtn, printBtn]),
-  ]);
-
-  const stats = el('div', { className: 'summary-stats' }, [
-    el('div', { className: 'stat-box stat-eligible' }, [
-      el('span', { className: 'stat-value', text: String(eligibleCount) }),
-      el('span', { className: 'stat-label', text: t('results.status.eligible') }),
-    ]),
-    el('div', { className: 'stat-box stat-maybe' }, [
-      el('span', { className: 'stat-value', text: String(maybeCount) }),
-      el('span', { className: 'stat-label', text: t('results.status.maybe') }),
-    ]),
-    el('div', { className: 'stat-box stat-not-eligible' }, [
-      el('span', { className: 'stat-value', text: String(notEligibleCount) }),
-      el('span', { className: 'stat-label', text: t('results.status.not_eligible') }),
-    ]),
-  ]);
-
-  const statusSelect = el('select', { id: 'filter-status', className: 'field-select' }, [
-    el('option', { value: 'all', text: t('results.filters.allStatuses') }),
-    el('option', { value: 'eligible', text: t('results.status.eligible') }),
-    el('option', { value: 'maybe', text: t('results.status.maybe') }),
-    el('option', { value: 'not_eligible', text: t('results.status.not_eligible') }),
-  ]);
-  statusSelect.value = filters.status;
-  statusSelect.addEventListener('change', () => {
-    onFilterChange({ ...filters, status: statusSelect.value });
-  });
-
-  const scopeSelect = el('select', { id: 'filter-scope', className: 'field-select' }, [
-    el('option', { value: 'all', text: t('results.filters.allScopes') }),
-    el('option', { value: 'central', text: t('results.scope.central') }),
-    el('option', { value: 'state', text: t('results.scope.state') }),
-  ]);
-  scopeSelect.value = filters.scope;
-  scopeSelect.addEventListener('change', () => {
-    onFilterChange({ ...filters, scope: scopeSelect.value });
-  });
-
-  const categorySelect = el(
-    'select',
-    { id: 'filter-category', className: 'field-select' },
-    [
-      el('option', { value: 'all', text: t('results.filters.allCategories') }),
-      ...VALID_CATEGORIES.map((cat) =>
-        el('option', {
-          value: cat,
-          text: t(`categories.${cat}`) || humanizeSlug(cat),
-        })
-      ),
-    ]
-  );
-  categorySelect.value = filters.category;
-  categorySelect.addEventListener('change', () => {
-    onFilterChange({ ...filters, category: categorySelect.value });
-  });
-
-  const filtersBar = el('div', { className: 'card filters-bar' }, [
-    el('div', { className: 'filter-group' }, [
-      el('label', { htmlFor: 'filter-status', text: t('results.filters.statusLabel') }),
-      statusSelect,
-    ]),
-    el('div', { className: 'filter-group' }, [
-      el('label', { htmlFor: 'filter-scope', text: t('results.filters.scopeLabel') }),
-      scopeSelect,
-    ]),
-    el('div', { className: 'filter-group' }, [
-      el('label', {
-        htmlFor: 'filter-category',
-        text: t('results.filters.categoryLabel'),
+    el('div', { className: 'results-actions' }, [
+      el('button', {
+        type: 'button',
+        className: 'btn btn-secondary',
+        text: t('results.editAnswers'),
+        onClick: onRestart,
       }),
-      categorySelect,
+      el('button', {
+        type: 'button',
+        className: 'btn btn-primary',
+        text: t('results.printSummary'),
+        onClick: () => window.print(),
+      }),
     ]),
   ]);
 
-  const list = el('div', { className: 'scheme-list' });
-  if (filtered.length === 0) {
-    list.appendChild(
-      el('div', { className: 'card' }, [el('p', { text: t('results.emptyFiltered') })])
-    );
-  } else {
-    for (const item of filtered) {
-      list.appendChild(buildSchemeCard(item, checkedDocs, onToggleDoc, t));
-    }
-  }
+  const cardNodes =
+    filtered.length === 0
+      ? [
+          el('div', { className: 'card' }, [
+            el('p', { text: t('results.emptyFiltered') }),
+          ]),
+        ]
+      : filtered.map((item) => buildSchemeCard(item, checkedDocs, onToggleDoc, t));
 
   container.appendChild(header);
-  container.appendChild(stats);
-  container.appendChild(filtersBar);
-  container.appendChild(list);
+  container.appendChild(buildSummaryStats(counts, t));
+  container.appendChild(buildFiltersBar(filters, onFilterChange, t));
+  container.appendChild(el('div', { className: 'scheme-list' }, cardNodes));
 
   if (focusHeading) {
     heading.focus();

@@ -4,17 +4,9 @@
 
 import { PROFILE_FIELDS } from '../engine/validator.js';
 
-export const VALID_SCOPES = Object.freeze(['central', 'state']);
-export const VALID_OPERATORS = Object.freeze([
-  'eq',
-  'neq',
-  'in',
-  'gte',
-  'lte',
-  'gt',
-  'lt',
-]);
-export const VALID_CERTAINTIES = Object.freeze(['strict', 'maybe']);
+const VALID_SCOPES = Object.freeze(['central', 'state']);
+const VALID_OPERATORS = Object.freeze(['eq', 'neq', 'in', 'gte', 'lte', 'gt', 'lt']);
+const VALID_CERTAINTIES = Object.freeze(['strict', 'maybe']);
 export const VALID_CATEGORIES = Object.freeze([
   'agriculture',
   'health',

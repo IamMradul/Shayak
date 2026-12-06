@@ -11,6 +11,7 @@ import {
   validateProfile,
 } from '../engine/validator.js';
 import { evaluateScheme, evaluateAllSchemes } from '../engine/evaluator.js';
+import { answerQuestionFromSchemes } from '../engine/qa.js';
 import { rankResults, filterResults } from '../engine/ranker.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -446,5 +447,63 @@ describe('Ranker and filter helpers', () => {
     const run2 = rankResults(tied.slice().reverse(), 'delhi').map((r) => r.scheme.id);
     assert.deepEqual(run1, ['a', 'm', 'z']);
     assert.deepEqual(run2, ['a', 'm', 'z']);
+  });
+
+  it('evaluates additional rule operators, open rules, validator flags, and Q&A fallbacks', () => {
+    const customScheme = {
+      id: 'custom-op-test',
+      name: 'Custom Op Scheme',
+      scope: 'central',
+      state: 'all',
+      benefit_score: 50,
+      eligibility: {
+        rules: [
+          { field: 'state', op: 'neq', value: 'goa' },
+          { field: 'age', op: 'gt', value: 17 },
+          { field: 'annual_income', op: 'lt', value: 100000 },
+        ],
+      },
+    };
+    const okRes = evaluateScheme(customScheme, {
+      state: 'punjab',
+      age: 30,
+      annual_income: 50000,
+    });
+    assert.equal(okRes.status, 'eligible');
+
+    const badOpScheme = {
+      ...customScheme,
+      eligibility: { rules: [{ field: 'age', op: 'unknown_op', value: 10 }] },
+    };
+    assert.equal(evaluateScheme(badOpScheme, { age: 30 }).status, 'not_eligible');
+
+    const openScheme = { id: 'open-scheme', name: 'Open', eligibility: { rules: [] } };
+    const openRes = evaluateScheme(openScheme, {});
+    assert.equal(openRes.status, 'eligible');
+    assert.equal(openRes.explanationMessages[0].key, 'explanation.eligible_open');
+
+    assert.equal(validateField('state', 123).valid, false);
+    assert.equal(validateField('disability_status', 'yes').value, true);
+    assert.equal(validateField('disability_status', 'no').value, false);
+    assert.equal(validateField('disability_status', 99).valid, false);
+    assert.equal(validateField('unknown_field', 'abc').valid, false);
+
+    assert.match(
+      answerQuestionFromSchemes(null, schemes).answer,
+      /Please ask about a specific scheme name/i
+    );
+    assert.match(
+      answerQuestionFromSchemes('is the', schemes).answer,
+      /Please ask about a specific scheme name/i
+    );
+    assert.match(
+      answerQuestionFromSchemes('zzzzquantumfoo', schemes).answer,
+      /could not find an answer/i
+    );
+    assert.match(
+      answerQuestionFromSchemes('How to apply for PM-KISAN?', schemes).answer,
+      /pmkisan|Aadhaar/i
+    );
+    assert.deepEqual(filterResults([]), []);
   });
 });

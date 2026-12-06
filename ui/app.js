@@ -144,6 +144,12 @@ export function applyShellTranslations(t, lang, doc = document) {
     ['disclaimer-heading', 'app.disclaimerHeading'],
     ['disclaimer-text', 'app.disclaimerText'],
     ['footer-text', 'app.footerText'],
+    ['footer-tagline', 'footer.tagline'],
+    ['footer-privacy-badge', 'footer.privacyBadge'],
+    ['footer-links-heading', 'footer.linksHeading'],
+    ['footer-link-navigator', 'nav.navigator'],
+    ['footer-link-how-it-works', 'nav.howItWorks'],
+    ['footer-link-privacy', 'nav.privacy'],
     ['footer-coverage-heading', 'footer.coverageHeading'],
     ['footer-coverage-text', 'footer.coverageText'],
     ['footer-privacy-heading', 'footer.privacyHeading'],
@@ -416,12 +422,37 @@ async function initApp() {
     advanceStep();
   });
 
-  backBtn.addEventListener('click', () => {
-    if (state.stepIndex > 0) {
-      state.stepIndex -= 1;
-      showWizardStep(true);
-    }
-  });
+  if (backBtn) {
+    backBtn.addEventListener('click', () => {
+      if (state.stepIndex > 0) {
+        state.stepIndex -= 1;
+        showWizardStep(true);
+      }
+    });
+  }
+
+  for (const anchor of document.querySelectorAll(
+    '.site-header a[href^="#"], .site-footer a[href^="#"]'
+  )) {
+    anchor.addEventListener('click', (event) => {
+      const targetId = anchor.getAttribute('href').slice(1);
+      if (
+        (targetId === 'navigator-workspace' || targetId === 'how-it-works-card') &&
+        state.view === 'results'
+      ) {
+        showWizardStep(false);
+      }
+      const target = document.getElementById(targetId);
+      if (!target) {
+        return;
+      }
+      event.preventDefault();
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      target.classList.add('is-nav-target');
+      window.setTimeout(() => target.classList.remove('is-nav-target'), 1200);
+      target.focus({ preventScroll: true });
+    });
+  }
 
   if (qaForm) {
     qaForm.addEventListener('submit', async (event) => {

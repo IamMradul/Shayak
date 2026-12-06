@@ -27,7 +27,7 @@ const FIELD_LABELS = Object.freeze({
  * @param {{ field: string, op: string, value: unknown }} rule
  * @returns {string}
  */
-export function describeRule(rule) {
+function describeRule(rule) {
   const fieldName = FIELD_LABELS[rule.field] || rule.field;
   switch (rule.op) {
     case 'eq':
@@ -98,6 +98,46 @@ function uniqueBy(items, getKey) {
 }
 
 /**
+ * Creates a normalized rule evaluation result object.
+ * @param {'matched'|'unmet'|'uncertain'|'missing'} outcome
+ * @param {Partial<{ matched: Array<unknown>, unmet: Array<unknown>, uncertain: Array<unknown>, missingFields: string[] }>} [fields]
+ */
+function createOutcome(outcome, fields = {}) {
+  return {
+    outcome,
+    matched: fields.matched || [],
+    unmet: fields.unmet || [],
+    uncertain: fields.uncertain || [],
+    missingFields: fields.missingFields || [],
+  };
+}
+
+/**
+ * Merges deduplicated detail collections across an array of branch outcomes.
+ * @param {Array<ReturnType<typeof createOutcome>>} results
+ */
+function mergeOutcomeFields(results) {
+  return {
+    matched: uniqueBy(
+      results.flatMap((r) => r.matched),
+      (item) => item.key || item.text
+    ),
+    unmet: uniqueBy(
+      results.flatMap((r) => r.unmet),
+      (item) => item.key || item.text
+    ),
+    missingFields: uniqueBy(
+      results.flatMap((r) => r.missingFields),
+      (item) => item
+    ),
+    uncertain: uniqueBy(
+      results.flatMap((r) => r.uncertain),
+      (item) => item.reasonKey || item.reason
+    ),
+  };
+}
+
+/**
  * Evaluates a single leaf rule against a normalized profile.
  * @param {Record<string, unknown>} rule
  * @param {Record<string, unknown>} profile
@@ -111,34 +151,19 @@ function evaluateLeafRule(rule, profile, schemeId) {
   const reasonKey = ruleKey && rule.certainty === 'maybe' ? `${ruleKey}.reason` : '';
 
   if (actual === null || actual === undefined) {
-    return {
-      outcome: 'missing',
-      matched: [],
-      unmet: [],
-      uncertain:
-        rule.certainty === 'maybe' && rule.reason
-          ? [{ label, labelKey, reason: String(rule.reason), reasonKey }]
-          : [],
-      missingFields: [String(rule.field)],
-    };
+    const uncertain =
+      rule.certainty === 'maybe' && rule.reason
+        ? [{ label, labelKey, reason: String(rule.reason), reasonKey }]
+        : [];
+    return createOutcome('missing', { uncertain, missingFields: [String(rule.field)] });
   }
 
-  const passed = compareValue(actual, rule.op, rule.value);
-  if (!passed) {
-    return {
-      outcome: 'unmet',
-      matched: [],
-      unmet: [{ text: label, key: labelKey }],
-      uncertain: [],
-      missingFields: [],
-    };
+  if (!compareValue(actual, rule.op, rule.value)) {
+    return createOutcome('unmet', { unmet: [{ text: label, key: labelKey }] });
   }
 
   if (rule.certainty === 'maybe') {
-    return {
-      outcome: 'uncertain',
-      matched: [],
-      unmet: [],
+    return createOutcome('uncertain', {
       uncertain: [
         {
           label,
@@ -147,17 +172,10 @@ function evaluateLeafRule(rule, profile, schemeId) {
           reasonKey: reasonKey || labelKey,
         },
       ],
-      missingFields: [],
-    };
+    });
   }
 
-  return {
-    outcome: 'matched',
-    matched: [{ text: label, key: labelKey }],
-    unmet: [],
-    uncertain: [],
-    missingFields: [],
-  };
+  return createOutcome('matched', { matched: [{ text: label, key: labelKey }] });
 }
 
 /**
@@ -167,34 +185,20 @@ function evaluateLeafRule(rule, profile, schemeId) {
  * @param {string} schemeId
  */
 function evaluateAllOf(nodes, profile, schemeId) {
-  const results = nodes.map((node) => evaluateRuleNode(node, profile, schemeId));
-  const matched = uniqueBy(
-    results.flatMap((r) => r.matched),
-    (item) => item.key || item.text
-  );
-  const unmet = uniqueBy(
-    results.flatMap((r) => r.unmet),
-    (item) => item.key || item.text
-  );
-  const missingFields = uniqueBy(
-    results.flatMap((r) => r.missingFields),
-    (item) => item
-  );
-  const uncertain = uniqueBy(
-    results.flatMap((r) => r.uncertain),
-    (item) => item.reasonKey || item.reason
+  const merged = mergeOutcomeFields(
+    nodes.map((node) => evaluateRuleNode(node, profile, schemeId))
   );
 
   let outcome = 'matched';
-  if (unmet.length > 0) {
+  if (merged.unmet.length > 0) {
     outcome = 'unmet';
-  } else if (missingFields.length > 0) {
+  } else if (merged.missingFields.length > 0) {
     outcome = 'missing';
-  } else if (uncertain.length > 0) {
+  } else if (merged.uncertain.length > 0) {
     outcome = 'uncertain';
   }
 
-  return { outcome, matched, unmet, uncertain, missingFields };
+  return createOutcome(outcome, merged);
 }
 
 /**
@@ -205,19 +209,11 @@ function evaluateAllOf(nodes, profile, schemeId) {
  */
 function evaluateAnyOf(nodes, profile, schemeId) {
   const results = nodes.map((node) => evaluateRuleNode(node, profile, schemeId));
-
   const strictMatches = results.filter((r) => r.outcome === 'matched');
   if (strictMatches.length > 0) {
-    return {
-      outcome: 'matched',
-      matched: uniqueBy(
-        strictMatches.flatMap((r) => r.matched),
-        (item) => item.key || item.text
-      ),
-      unmet: [],
-      uncertain: [],
-      missingFields: [],
-    };
+    return createOutcome('matched', {
+      matched: mergeOutcomeFields(strictMatches).matched,
+    });
   }
 
   const best = results
@@ -225,35 +221,15 @@ function evaluateAnyOf(nodes, profile, schemeId) {
     .sort((a, b) => STATUS_PRIORITY[b.outcome] - STATUS_PRIORITY[a.outcome])[0];
 
   if (best && (best.outcome === 'uncertain' || best.outcome === 'missing')) {
-    const possibleBranches = results.filter((r) => r.outcome !== 'unmet');
-    return {
-      outcome: best.outcome,
-      matched: uniqueBy(
-        possibleBranches.flatMap((r) => r.matched),
-        (item) => item.key || item.text
-      ),
-      unmet: [],
-      uncertain: uniqueBy(
-        possibleBranches.flatMap((r) => r.uncertain),
-        (item) => item.reasonKey || item.reason
-      ),
-      missingFields: uniqueBy(
-        possibleBranches.flatMap((r) => r.missingFields),
-        (item) => item
-      ),
-    };
+    const possible = mergeOutcomeFields(results.filter((r) => r.outcome !== 'unmet'));
+    return createOutcome(best.outcome, {
+      matched: possible.matched,
+      uncertain: possible.uncertain,
+      missingFields: possible.missingFields,
+    });
   }
 
-  return {
-    outcome: 'unmet',
-    matched: [],
-    unmet: uniqueBy(
-      results.flatMap((r) => r.unmet),
-      (item) => item.key || item.text
-    ),
-    uncertain: [],
-    missingFields: [],
-  };
+  return createOutcome('unmet', { unmet: mergeOutcomeFields(results).unmet });
 }
 
 /**
@@ -262,7 +238,7 @@ function evaluateAnyOf(nodes, profile, schemeId) {
  * @param {Record<string, unknown>} profile
  * @param {string} [schemeId]
  */
-export function evaluateRuleNode(node, profile, schemeId = '') {
+function evaluateRuleNode(node, profile, schemeId = '') {
   if (Array.isArray(node.allOf)) {
     return evaluateAllOf(node.allOf, profile, schemeId);
   }
@@ -273,47 +249,41 @@ export function evaluateRuleNode(node, profile, schemeId = '') {
 }
 
 /**
- * Builds structured explanation descriptors (i18n message keys + params) for the UI.
- * @param {'eligible'|'maybe'|'not_eligible'} status
- * @param {{ matched: Array<{text: string, key: string}>, unmet: Array<{text: string, key: string}>, uncertain: Array<{label: string, labelKey: string, reason: string, reasonKey: string}>, missingFields: string[] }} details
- * @returns {Array<{ key: string, params: Record<string, unknown> }>}
+ * Collects i18n-ready verification reasons from uncertain rules and unresolved verify_notes.
+ * @param {{ uncertain: Array<{reason: string, reasonKey: string}>, unresolvedVerifyNotes?: Array<{text: string, i18nKey: string}> }} details
+ * @returns {Array<{ key: string, text: string }>}
  */
-export function buildExplanationMessages(status, details) {
-  if (status === 'eligible') {
-    if (details.matched.length === 0) {
-      return [{ key: 'explanation.eligible_open', params: {} }];
-    }
-    return [
-      {
-        key: 'explanation.eligible',
-        params: {
-          ruleKeys: details.matched.map((m) => m.key),
-          fallbackRules: details.matched.map((m) => m.text),
-        },
-      },
-    ];
-  }
+function collectVerifyReasons(details) {
+  return [
+    ...details.uncertain.map((u) => ({ key: u.reasonKey, text: u.reason })),
+    ...(details.unresolvedVerifyNotes || []).map((n) => ({
+      key: n.i18nKey,
+      text: n.text,
+    })),
+  ];
+}
 
-  if (status === 'not_eligible') {
-    return [
-      {
-        key: 'explanation.not_eligible',
-        params: {
-          ruleKeys: details.unmet.map((u) => u.key),
-          fallbackRules: details.unmet.map((u) => u.text),
-        },
-      },
-    ];
-  }
+/**
+ * Builds explanation params for rule arrays.
+ * @param {Array<{ key: string, text: string }>} items
+ */
+function buildRuleParams(items) {
+  return {
+    ruleKeys: items.map((item) => item.key),
+    fallbackRules: items.map((item) => item.text),
+  };
+}
 
+/**
+ * Builds structured "maybe" explanation messages when details remain uncertain or incomplete.
+ * @param {{ matched: Array<{text: string, key: string}>, uncertain: Array<{reason: string, reasonKey: string}>, missingFields: string[], unresolvedVerifyNotes?: Array<{text: string, i18nKey: string}> }} details
+ */
+function buildMaybeMessages(details) {
   const messages = [];
   if (details.matched.length > 0) {
     messages.push({
       key: 'explanation.maybe_matched',
-      params: {
-        ruleKeys: details.matched.map((m) => m.key),
-        fallbackRules: details.matched.map((m) => m.text),
-      },
+      params: buildRuleParams(details.matched),
     });
   }
   if (details.missingFields.length > 0) {
@@ -325,13 +295,7 @@ export function buildExplanationMessages(status, details) {
       },
     });
   }
-  const verifyReasons = [
-    ...details.uncertain.map((u) => ({ key: u.reasonKey, text: u.reason })),
-    ...(details.unresolvedVerifyNotes || []).map((n) => ({
-      key: n.i18nKey,
-      text: n.text,
-    })),
-  ];
+  const verifyReasons = collectVerifyReasons(details);
   if (verifyReasons.length > 0) {
     messages.push({
       key: 'explanation.maybe_verify',
@@ -345,19 +309,35 @@ export function buildExplanationMessages(status, details) {
 }
 
 /**
+ * Builds structured explanation descriptors (i18n message keys + params) for the UI.
+ * @param {'eligible'|'maybe'|'not_eligible'} status
+ * @param {{ matched: Array<{text: string, key: string}>, unmet: Array<{text: string, key: string}>, uncertain: Array<{label: string, labelKey: string, reason: string, reasonKey: string}>, missingFields: string[], unresolvedVerifyNotes?: Array<{text: string, i18nKey: string}> }} details
+ * @returns {Array<{ key: string, params: Record<string, unknown> }>}
+ */
+function buildExplanationMessages(status, details) {
+  if (status === 'eligible') {
+    return details.matched.length === 0
+      ? [{ key: 'explanation.eligible_open', params: {} }]
+      : [{ key: 'explanation.eligible', params: buildRuleParams(details.matched) }];
+  }
+  if (status === 'not_eligible') {
+    return [{ key: 'explanation.not_eligible', params: buildRuleParams(details.unmet) }];
+  }
+  return buildMaybeMessages(details);
+}
+
+/**
  * Builds a plain-English fallback explanation string from structured evaluation details.
  * @param {'eligible'|'maybe'|'not_eligible'} status
- * @param {{ matched: Array<{text: string, key: string}>, unmet: Array<{text: string, key: string}>, uncertain: Array<{label: string, reason: string}>, missingFields: string[], unresolvedVerifyNotes?: Array<{text: string}> }} details
+ * @param {{ matched: Array<{text: string, key: string}>, unmet: Array<{text: string, key: string}>, uncertain: Array<{label: string, reason: string, reasonKey: string}>, missingFields: string[], unresolvedVerifyNotes?: Array<{text: string, i18nKey: string}> }} details
  * @returns {string}
  */
-export function buildExplanation(status, details) {
+function buildExplanation(status, details) {
   if (status === 'eligible') {
-    if (details.matched.length === 0) {
-      return 'No age, gender, state, or occupation restriction applies in this check; verify official conditions before applying.';
-    }
-    return `You match all checked rules: ${details.matched.map((m) => m.text).join('; ')}.`;
+    return details.matched.length === 0
+      ? 'No age, gender, state, or occupation restriction applies in this check; verify official conditions before applying.'
+      : `You match all checked rules: ${details.matched.map((m) => m.text).join('; ')}.`;
   }
-
   if (status === 'not_eligible') {
     return `Not a match right now because: ${details.unmet.map((u) => u.text).join('; ')}.`;
   }
@@ -370,14 +350,47 @@ export function buildExplanation(status, details) {
     const names = details.missingFields.map((f) => FIELD_LABELS[f] || f);
     parts.push(`Please provide your ${names.join(', ')} to check full eligibility.`);
   }
-  const verifyTexts = [
-    ...details.uncertain.map((u) => u.reason),
-    ...(details.unresolvedVerifyNotes || []).map((n) => n.text),
-  ];
+  const verifyTexts = collectVerifyReasons(details).map((r) => r.text);
   if (verifyTexts.length > 0) {
     parts.push(`Needs official verification: ${verifyTexts.join(' ')}`);
   }
   return parts.join(' ');
+}
+
+/**
+ * Normalizes a scheme's advisory verification notes with i18n keys.
+ * @param {Record<string, any>} scheme
+ */
+function normalizeVerifyNotes(scheme) {
+  if (!Array.isArray(scheme.verify_notes)) {
+    return [];
+  }
+  return scheme.verify_notes.map((note) => ({
+    key: note.key,
+    text: note.text,
+    informational: Boolean(note.informational),
+    i18nKey: `schemes.${scheme.id}.verify_notes.${note.key}`,
+  }));
+}
+
+/**
+ * Resolves the top-level eligibility status from rule outcomes and unresolved advisory notes.
+ * @param {'matched'|'unmet'|'uncertain'|'missing'} outcome
+ * @param {Array<{ informational: boolean }>} unresolvedVerifyNotes
+ * @returns {'eligible'|'maybe'|'not_eligible'}
+ */
+function resolveEligibilityStatus(outcome, unresolvedVerifyNotes) {
+  if (outcome === 'unmet') {
+    return 'not_eligible';
+  }
+  if (
+    outcome === 'missing' ||
+    outcome === 'uncertain' ||
+    unresolvedVerifyNotes.length > 0
+  ) {
+    return 'maybe';
+  }
+  return 'eligible';
 }
 
 /**
@@ -388,29 +401,9 @@ export function buildExplanation(status, details) {
  */
 export function evaluateScheme(scheme, profile) {
   const result = evaluateAllOf(scheme.eligibility.rules, profile, scheme.id);
-
-  const verifyNotes = Array.isArray(scheme.verify_notes)
-    ? scheme.verify_notes.map((note) => ({
-        key: note.key,
-        text: note.text,
-        informational: Boolean(note.informational),
-        i18nKey: `schemes.${scheme.id}.verify_notes.${note.key}`,
-      }))
-    : [];
-
+  const verifyNotes = normalizeVerifyNotes(scheme);
   const unresolvedVerifyNotes = verifyNotes.filter((note) => !note.informational);
-
-  let status = 'eligible';
-  if (result.outcome === 'unmet') {
-    status = 'not_eligible';
-  } else if (
-    result.outcome === 'missing' ||
-    result.outcome === 'uncertain' ||
-    unresolvedVerifyNotes.length > 0
-  ) {
-    status = 'maybe';
-  }
-
+  const status = resolveEligibilityStatus(result.outcome, unresolvedVerifyNotes);
   const detailsWithNotes = { ...result, unresolvedVerifyNotes };
 
   return {

@@ -40,7 +40,7 @@ const STOP_WORDS = new Set([
  * @param {string} question
  * @returns {string[]}
  */
-export function extractKeywords(question) {
+function extractKeywords(question) {
   if (typeof question !== 'string') {
     return [];
   }
