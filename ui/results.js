@@ -21,6 +21,44 @@ function buildStatusBadge(status, t) {
 }
 
 /**
+ * Formats an evaluated scheme's structured explanation messages using the active translator.
+ * @param {Record<string, any>} item
+ * @param {Function} t
+ * @returns {string}
+ */
+export function formatLocalizedExplanation(item, t) {
+  if (!Array.isArray(item.explanationMessages) || item.explanationMessages.length === 0) {
+    return item.explanation || '';
+  }
+
+  return item.explanationMessages
+    .map((msg) => {
+      const p = msg.params || {};
+      if (Array.isArray(p.ruleKeys)) {
+        const rules = p.ruleKeys
+          .map((k, idx) => (k ? t(k) : '') || p.fallbackRules?.[idx] || '')
+          .filter(Boolean);
+        return t(msg.key, { rules: rules.join('; ') }) || item.explanation;
+      }
+      if (Array.isArray(p.fieldKeys)) {
+        const fields = p.fieldKeys
+          .map((k, idx) => (k ? t(k) : '') || p.fallbackFields?.[idx] || '')
+          .filter(Boolean);
+        return t(msg.key, { fields: fields.join(', ') }) || item.explanation;
+      }
+      if (Array.isArray(p.reasonKeys)) {
+        const reasons = p.reasonKeys
+          .map((k, idx) => (k ? t(k) : '') || p.fallbackReasons?.[idx] || '')
+          .filter(Boolean);
+        return t(msg.key, { reasons: reasons.join(' ') }) || item.explanation;
+      }
+      return t(msg.key) || item.explanation;
+    })
+    .filter(Boolean)
+    .join(' ');
+}
+
+/**
  * Builds a single scheme card including why, document checklist, steps, and official links.
  * @param {Record<string, any>} item
  * @param {Set<string>} checkedDocs
@@ -29,7 +67,15 @@ function buildStatusBadge(status, t) {
  * @returns {HTMLElement}
  */
 function buildSchemeCard(item, checkedDocs, onToggleDoc, t) {
-  const { scheme, status, explanation, matchedRules, unmetRules, uncertainRules } = item;
+  const {
+    scheme,
+    matchedRules,
+    matchedRuleKeys = [],
+    unmetRules,
+    unmetRuleKeys = [],
+    uncertainRules,
+    status,
+  } = item;
 
   const card = el('article', {
     className: `card scheme-card status-${status}`,
@@ -72,30 +118,38 @@ function buildSchemeCard(item, checkedDocs, onToggleDoc, t) {
     el('p', { text: localizedBenefit }),
   ]);
 
+  const localizedMatched = matchedRules.map(
+    (fallback, idx) => (matchedRuleKeys[idx] ? t(matchedRuleKeys[idx]) : '') || fallback
+  );
+  const localizedUnmet = unmetRules.map(
+    (fallback, idx) => (unmetRuleKeys[idx] ? t(unmetRuleKeys[idx]) : '') || fallback
+  );
+
   const whyItems = [];
-  if (matchedRules.length > 0) {
+  if (localizedMatched.length > 0) {
     whyItems.push(
       el('li', {
-        text: `${t('results.matchedPrefix')} ${matchedRules.join(', ')}`,
+        text: `${t('results.matchedPrefix')} ${localizedMatched.join(', ')}`,
       })
     );
   }
   if (uncertainRules.length > 0) {
     for (const u of uncertainRules) {
-      whyItems.push(el('li', { text: `${t('results.verifyPrefix')} ${u.reason}` }));
+      const reasonText = (u.reasonKey ? t(u.reasonKey) : '') || u.reason;
+      whyItems.push(el('li', { text: `${t('results.verifyPrefix')} ${reasonText}` }));
     }
   }
-  if (unmetRules.length > 0) {
+  if (localizedUnmet.length > 0) {
     whyItems.push(
       el('li', {
-        text: `${t('results.unmetPrefix')} ${unmetRules.join(', ')}`,
+        text: `${t('results.unmetPrefix')} ${localizedUnmet.join(', ')}`,
       })
     );
   }
 
   const whySection = el('div', { className: 'scheme-section' }, [
     el('h4', { text: t('results.whyHeading') }),
-    el('p', { text: explanation }),
+    el('p', { text: formatLocalizedExplanation(item, t) }),
     whyItems.length > 0 ? el('ul', {}, whyItems) : null,
   ]);
 
@@ -112,9 +166,13 @@ function buildSchemeCard(item, checkedDocs, onToggleDoc, t) {
       onToggleDoc(key, checkbox.checked);
     });
 
+    const localizedDoc = t(`schemes.${scheme.id}.docs.${idx}`) || docName;
     docList.appendChild(
       el('li', { className: 'doc-item' }, [
-        el('label', { htmlFor: checkboxId }, [checkbox, el('span', { text: docName })]),
+        el('label', { htmlFor: checkboxId }, [
+          checkbox,
+          el('span', { text: localizedDoc }),
+        ]),
       ])
     );
   });
@@ -127,7 +185,9 @@ function buildSchemeCard(item, checkedDocs, onToggleDoc, t) {
   const stepsList = el(
     'ol',
     { className: 'steps-list' },
-    scheme.application_steps.map((stepText) => el('li', { text: stepText }))
+    scheme.application_steps.map((stepText, idx) =>
+      el('li', { text: t(`schemes.${scheme.id}.steps.${idx}`) || stepText })
+    )
   );
 
   const stepsSection = el('div', { className: 'scheme-section' }, [

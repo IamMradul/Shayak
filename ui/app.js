@@ -13,10 +13,11 @@ import { QUESTION_STEPS, readAndValidateStep, renderWizardStep } from './wizard.
  * Updates static page shell text and the <html lang> attribute for the active locale.
  * @param {Function} t
  * @param {string} lang
+ * @param {Document} [doc]
  */
-function applyShellTranslations(t, lang) {
-  document.documentElement.lang = lang;
-  document.title = t('app.pageTitle') || document.title;
+export function applyShellTranslations(t, lang, doc = document) {
+  doc.documentElement.lang = lang;
+  doc.title = t('app.pageTitle') || doc.title;
 
   const textBindings = [
     ['skip-link', 'app.skipLink'],
@@ -33,14 +34,14 @@ function applyShellTranslations(t, lang) {
   ];
 
   for (const [id, key] of textBindings) {
-    const node = document.getElementById(id);
+    const node = doc.getElementById(id);
     const translated = t(key);
     if (node && translated) {
       node.textContent = translated;
     }
   }
 
-  const qaInput = document.getElementById('qa-input');
+  const qaInput = doc.getElementById('qa-input');
   const qaPlaceholder = t('qa.placeholder');
   if (qaInput && qaPlaceholder) {
     qaInput.placeholder = qaPlaceholder;
@@ -248,9 +249,17 @@ async function initApp() {
       } else {
         showWizardStep(false);
       }
+      announce(t('app.langChanged'));
     } catch {
       errorEl.textContent = t('app.loadError') || 'Unable to load language file.';
       errorEl.hidden = false;
+    }
+  });
+
+  wizardForm.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !errorEl.hidden) {
+      errorEl.hidden = true;
+      errorEl.textContent = '';
     }
   });
 
@@ -329,4 +338,6 @@ async function initApp() {
   await loadAppData();
 }
 
-initApp();
+if (typeof document !== 'undefined') {
+  initApp();
+}

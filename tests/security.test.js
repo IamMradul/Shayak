@@ -12,9 +12,10 @@ const ROOT = resolve(__dirname, '..');
 const schemes = JSON.parse(readFileSync(resolve(ROOT, 'data/schemes.json'), 'utf8'));
 
 describe('Security and safe rendering checks', () => {
-  it('never uses innerHTML, outerHTML, or insertAdjacentHTML in ui/ or engine/', () => {
+  it('never uses innerHTML, storage APIs, cookies, or console logging in ui/ or engine/', () => {
     const dirs = ['ui', 'engine'];
-    const forbidden = /\.(innerHTML|outerHTML)\b|\binsertAdjacentHTML\s*\(/;
+    const forbidden =
+      /\.(innerHTML|outerHTML)\b|\binsertAdjacentHTML\s*\(|\b(localStorage|sessionStorage)\b|\bdocument\.cookie\b|\bconsole\.(log|info|debug|warn|error)\b/;
 
     for (const dir of dirs) {
       const fullDir = resolve(ROOT, dir);
@@ -24,10 +25,22 @@ describe('Security and safe rendering checks', () => {
         assert.equal(
           forbidden.test(contents),
           false,
-          `${dir}/${file} must not use innerHTML/outerHTML/insertAdjacentHTML`
+          `${dir}/${file} must not use unsafe DOM, storage, cookie, or console APIs`
         );
       }
     }
+
+    const html = readFileSync(resolve(ROOT, 'index.html'), 'utf8');
+    assert.equal(
+      /<style\b/i.test(html),
+      false,
+      'index.html must not contain inline <style>'
+    );
+    assert.equal(
+      /<script(?![^>]*\bsrc=)[^>]*>/i.test(html),
+      false,
+      'index.html must not contain inline <script>'
+    );
   });
 
   it('blocks path traversal, private root files, tests/, and hidden dotfiles', async () => {
@@ -81,7 +94,11 @@ describe('Security and safe rendering checks', () => {
     const tagAttrRe = /<(?:script|link)\b[^>]*(?:src|href)=["']([^"']+)["'][^>]*>/gi;
     const entryScripts = [];
     for (const match of html.matchAll(tagAttrRe)) {
-      const urlPath = '/' + match[1].replace(/^\.\//, '');
+      const href = match[1];
+      if (/^(data:|https?:)/i.test(href)) {
+        continue;
+      }
+      const urlPath = '/' + href.replace(/^\.\//, '');
       discovered.add(urlPath);
       if (urlPath.endsWith('.js')) {
         entryScripts.push(urlPath);
@@ -121,6 +138,11 @@ describe('Security and safe rendering checks', () => {
     await new Promise((resolvePromise) => server.listen(0, '127.0.0.1', resolvePromise));
     const address = server.address();
     const baseUrl = `http://127.0.0.1:${address.port}`;
+
+    discovered.add('/data/schemes.json');
+    discovered.add('/i18n/en.json');
+    discovered.add('/i18n/hi.json');
+    discovered.add('/i18n/pa.json');
 
     try {
       assert.ok(

@@ -95,6 +95,9 @@ function validateRuleNode(node, path, errors) {
   if (!PROFILE_FIELDS.includes(node.field)) {
     errors.push(`${path}.field: unknown field "${String(node.field)}"`);
   }
+  if (typeof node.key !== 'string' || !/^[a-z0-9_]+$/.test(node.key)) {
+    errors.push(`${path}.key: must be a lowercase snake_case string`);
+  }
   if (!VALID_OPERATORS.includes(node.op)) {
     errors.push(`${path}.op: invalid operator "${String(node.op)}"`);
   }

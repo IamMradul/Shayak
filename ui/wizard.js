@@ -80,7 +80,7 @@ export function renderWizardStep({
   });
   progressBar.setAttribute('aria-valuenow', String(currentNum));
   progressBar.setAttribute('aria-valuemax', String(total));
-  progressFill.style.width = `${(currentNum / total) * 100}%`;
+  progressFill.className = `progress-fill step-${currentNum}`;
 
   backButton.disabled = stepIndex === 0;
   backButton.textContent = t('wizard.back');

@@ -201,6 +201,12 @@ export function createAppServer({ qaEnabled = QA_ENABLED } = {}) {
     const method = req.method || 'GET';
     const parsedUrl = new URL(req.url || '/', 'http://localhost');
 
+    if (method === 'GET' && parsedUrl.pathname === '/favicon.ico') {
+      res.writeHead(204, SECURITY_HEADERS);
+      res.end();
+      return;
+    }
+
     if (method === 'GET' && parsedUrl.pathname === '/api/config') {
       sendResponse(
         res,

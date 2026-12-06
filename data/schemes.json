@@ -10,18 +10,21 @@
     "eligibility": {
       "rules": [
         {
+          "key": "age_18",
           "field": "age",
           "op": "gte",
           "value": 18,
           "label": "adult farmer (age 18 or older)"
         },
         {
+          "key": "farmer_occupation",
           "field": "occupation",
           "op": "in",
           "value": ["farmer"],
           "label": "farmer occupation"
         },
         {
+          "key": "tax_proxy",
           "field": "annual_income",
           "op": "lte",
           "value": 500000,
@@ -60,12 +63,14 @@
         {
           "anyOf": [
             {
+              "key": "age_70_universal",
               "field": "age",
               "op": "gte",
               "value": 70,
               "label": "senior citizen aged 70 or older (universal cover)"
             },
             {
+              "key": "secc_deprivation",
               "field": "annual_income",
               "op": "lte",
               "value": 250000,
@@ -102,12 +107,14 @@
     "eligibility": {
       "rules": [
         {
+          "key": "age_min_18",
           "field": "age",
           "op": "gte",
           "value": 18,
           "label": "age 18 or older"
         },
         {
+          "key": "age_max_40",
           "field": "age",
           "op": "lte",
           "value": 40,
@@ -140,12 +147,14 @@
     "eligibility": {
       "rules": [
         {
+          "key": "age_min_18",
           "field": "age",
           "op": "gte",
           "value": 18,
           "label": "age 18 or older"
         },
         {
+          "key": "age_max_70",
           "field": "age",
           "op": "lte",
           "value": 70,
@@ -178,12 +187,14 @@
     "eligibility": {
       "rules": [
         {
+          "key": "female_applicant",
           "field": "gender",
           "op": "eq",
           "value": "female",
           "label": "adult woman applicant"
         },
         {
+          "key": "age_min_18",
           "field": "age",
           "op": "gte",
           "value": 18,
@@ -192,6 +203,7 @@
         {
           "anyOf": [
             {
+              "key": "sc_st_check",
               "field": "social_category",
               "op": "in",
               "value": ["sc", "st"],
@@ -200,6 +212,7 @@
               "reason": "Applicant must also have no existing LPG connection in the household and belong to an eligible poor household."
             },
             {
+              "key": "poor_household_check",
               "field": "annual_income",
               "op": "lte",
               "value": 200000,
@@ -237,6 +250,7 @@
     "eligibility": {
       "rules": [
         {
+          "key": "adult_head_check",
           "field": "age",
           "op": "gte",
           "value": 18,
@@ -245,6 +259,7 @@
           "reason": "Applicant or head of household must be legally an adult and must not own a pucca house anywhere in India."
         },
         {
+          "key": "income_housing_check",
           "field": "annual_income",
           "op": "lte",
           "value": 600000,
@@ -280,12 +295,14 @@
     "eligibility": {
       "rules": [
         {
+          "key": "girl_child",
           "field": "gender",
           "op": "eq",
           "value": "female",
           "label": "girl child beneficiary"
         },
         {
+          "key": "age_under_10",
           "field": "age",
           "op": "lt",
           "value": 10,
@@ -318,24 +335,28 @@
     "eligibility": {
       "rules": [
         {
+          "key": "enrolled_student",
           "field": "student_status",
           "op": "eq",
           "value": true,
           "label": "currently enrolled student"
         },
         {
+          "key": "age_min_18",
           "field": "age",
           "op": "gte",
           "value": 18,
           "label": "age 18 or older"
         },
         {
+          "key": "age_max_25",
           "field": "age",
           "op": "lte",
           "value": 25,
           "label": "age 25 or younger"
         },
         {
+          "key": "income_merit_check",
           "field": "annual_income",
           "op": "lte",
           "value": 450000,
@@ -371,12 +392,14 @@
     "eligibility": {
       "rules": [
         {
+          "key": "age_min_60",
           "field": "age",
           "op": "gte",
           "value": 60,
           "label": "age 60 or older"
         },
         {
+          "key": "bpl_check",
           "field": "annual_income",
           "op": "lte",
           "value": 100000,
@@ -412,18 +435,21 @@
     "eligibility": {
       "rules": [
         {
+          "key": "age_min_18",
           "field": "age",
           "op": "gte",
           "value": 18,
           "label": "age 18 or older"
         },
         {
+          "key": "disability_status",
           "field": "disability_status",
           "op": "eq",
           "value": true,
           "label": "person with disability"
         },
         {
+          "key": "bpl_severe_disability",
           "field": "annual_income",
           "op": "lte",
           "value": 100000,
@@ -459,6 +485,7 @@
     "eligibility": {
       "rules": [
         {
+          "key": "adult_vendor_check",
           "field": "age",
           "op": "gte",
           "value": 18,
@@ -467,6 +494,7 @@
           "reason": "Applicant must be an adult urban street vendor holding a Certificate of Vending (CoV), Vendor ID, or Urban Local Body Letter of Recommendation (LoR)."
         },
         {
+          "key": "street_vendor",
           "field": "occupation",
           "op": "in",
           "value": ["street_vendor"],
@@ -499,12 +527,14 @@
     "eligibility": {
       "rules": [
         {
+          "key": "age_min_18",
           "field": "age",
           "op": "gte",
           "value": 18,
           "label": "age 18 or older"
         },
         {
+          "key": "artisan_trades_check",
           "field": "occupation",
           "op": "in",
           "value": ["artisan"],
@@ -540,12 +570,14 @@
     "eligibility": {
       "rules": [
         {
+          "key": "punjab_resident",
           "field": "state",
           "op": "eq",
           "value": "punjab",
           "label": "resident of Punjab"
         },
         {
+          "key": "income_60000",
           "field": "annual_income",
           "op": "lte",
           "value": 60000,
@@ -556,12 +588,14 @@
             {
               "allOf": [
                 {
+                  "key": "female_applicant",
                   "field": "gender",
                   "op": "eq",
                   "value": "female",
                   "label": "woman applicant"
                 },
                 {
+                  "key": "age_58_women",
                   "field": "age",
                   "op": "gte",
                   "value": 58,
@@ -572,12 +606,14 @@
             {
               "allOf": [
                 {
+                  "key": "male_applicant",
                   "field": "gender",
                   "op": "eq",
                   "value": "male",
                   "label": "man applicant"
                 },
                 {
+                  "key": "age_65_men",
                   "field": "age",
                   "op": "gte",
                   "value": 65,
@@ -588,12 +624,14 @@
             {
               "allOf": [
                 {
+                  "key": "other_applicant",
                   "field": "gender",
                   "op": "eq",
                   "value": "other",
                   "label": "other gender applicant"
                 },
                 {
+                  "key": "age_other_check",
                   "field": "age",
                   "op": "gte",
                   "value": 58,
@@ -633,12 +671,14 @@
     "eligibility": {
       "rules": [
         {
+          "key": "punjab_resident",
           "field": "state",
           "op": "eq",
           "value": "punjab",
           "label": "resident of Punjab"
         },
         {
+          "key": "disability_pct_check",
           "field": "disability_status",
           "op": "eq",
           "value": true,
@@ -647,12 +687,14 @@
           "reason": "Requires a valid disability certificate showing 50% or more disability (any percentage for mental disability) plus Punjab landholding limits."
         },
         {
+          "key": "age_min_18",
           "field": "age",
           "op": "gte",
           "value": 18,
           "label": "age 18 or older"
         },
         {
+          "key": "income_60000",
           "field": "annual_income",
           "op": "lte",
           "value": 60000,
@@ -686,24 +728,28 @@
     "eligibility": {
       "rules": [
         {
+          "key": "punjab_resident",
           "field": "state",
           "op": "eq",
           "value": "punjab",
           "label": "permanent resident of Punjab"
         },
         {
+          "key": "female_beneficiary",
           "field": "gender",
           "op": "eq",
           "value": "female",
           "label": "girl / woman beneficiary"
         },
         {
+          "key": "bride_age_18",
           "field": "age",
           "op": "gte",
           "value": 18,
           "label": "bride aged 18 or older"
         },
         {
+          "key": "income_32790",
           "field": "annual_income",
           "op": "lte",
           "value": 32790,
@@ -712,12 +758,14 @@
         {
           "anyOf": [
             {
+              "key": "sc_bc_ews",
               "field": "social_category",
               "op": "in",
               "value": ["sc", "obc", "ews"],
               "label": "SC / BC / EWS category"
             },
             {
+              "key": "general_exception",
               "field": "social_category",
               "op": "in",
               "value": ["general"],
@@ -756,24 +804,28 @@
     "eligibility": {
       "rules": [
         {
+          "key": "punjab_domicile",
           "field": "state",
           "op": "eq",
           "value": "punjab",
           "label": "domicile of Punjab"
         },
         {
+          "key": "enrolled_student",
           "field": "student_status",
           "op": "eq",
           "value": true,
           "label": "enrolled post-matric student"
         },
         {
+          "key": "sc_category",
           "field": "social_category",
           "op": "eq",
           "value": "sc",
           "label": "Scheduled Caste (SC) student"
         },
         {
+          "key": "income_250000",
           "field": "annual_income",
           "op": "lte",
           "value": 250000,
@@ -808,12 +860,14 @@
     "eligibility": {
       "rules": [
         {
+          "key": "punjab_resident",
           "field": "state",
           "op": "eq",
           "value": "punjab",
           "label": "resident of Punjab"
         },
         {
+          "key": "nfsa_verification",
           "field": "annual_income",
           "op": "lte",
           "value": 100000,

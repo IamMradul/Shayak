@@ -5,6 +5,9 @@ import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { createI18nManager, SUPPORTED_LANGS } from '../i18n/loader.js';
+import { evaluateScheme } from '../engine/evaluator.js';
+import { formatLocalizedExplanation } from '../ui/results.js';
+import { applyShellTranslations } from '../ui/app.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, '..');
@@ -15,6 +18,19 @@ function loadLocaleFile(lang) {
 
 function extractPlaceholders(str) {
   return [...String(str).matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
+}
+
+function collectLeafRules(nodes, out = []) {
+  for (const node of nodes) {
+    if (Array.isArray(node.anyOf)) {
+      collectLeafRules(node.anyOf, out);
+    } else if (Array.isArray(node.allOf)) {
+      collectLeafRules(node.allOf, out);
+    } else {
+      out.push(node);
+    }
+  }
+  return out;
 }
 
 describe('i18n translation files and lazy loader', () => {
@@ -51,20 +67,54 @@ describe('i18n translation files and lazy loader', () => {
     }
   });
 
-  it('includes localized title and benefit keys for every scheme in schemes.json', () => {
+  it('includes localized title, benefit, documents, steps, and rule keys for every scheme in all 3 languages', () => {
     for (const scheme of schemes) {
-      assert.ok(
-        Object.hasOwn(en, `schemes.${scheme.id}.name`),
-        `Missing i18n name key for ${scheme.id}`
-      );
-      assert.ok(
-        Object.hasOwn(en, `schemes.${scheme.id}.benefit`),
-        `Missing i18n benefit key for ${scheme.id}`
-      );
+      const requiredKeys = [
+        `schemes.${scheme.id}.name`,
+        `schemes.${scheme.id}.benefit`,
+        ...scheme.required_documents.map((_, i) => `schemes.${scheme.id}.docs.${i}`),
+        ...scheme.application_steps.map((_, i) => `schemes.${scheme.id}.steps.${i}`),
+      ];
+
+      for (const leaf of collectLeafRules(scheme.eligibility.rules)) {
+        requiredKeys.push(`schemes.${scheme.id}.rules.${leaf.key}.label`);
+        if (leaf.certainty === 'maybe') {
+          requiredKeys.push(`schemes.${scheme.id}.rules.${leaf.key}.reason`);
+        }
+      }
+
+      for (const key of requiredKeys) {
+        assert.ok(Object.hasOwn(en, key), `en.json missing ${key}`);
+        assert.ok(Object.hasOwn(hi, key), `hi.json missing ${key}`);
+        assert.ok(Object.hasOwn(pa, key), `pa.json missing ${key}`);
+      }
     }
   });
 
-  it('lazy-loads locale files on demand and caches them', async () => {
+  it('localizes evaluator explanation messages in Hindi and Punjabi', async () => {
+    const locales = { en, hi, pa };
+    const manager = createI18nManager(async (url) => {
+      const lang = url.match(/\/([a-z]{2})\.json$/)?.[1];
+      return { ok: true, status: 200, json: async () => locales[lang] };
+    });
+
+    const pmKisan = schemes.find((s) => s.id === 'pm-kisan');
+    const evaluated = evaluateScheme(pmKisan, {
+      age: 35,
+      occupation: 'farmer',
+      annual_income: 100000,
+    });
+
+    await manager.setLanguage('hi');
+    const hiText = formatLocalizedExplanation(evaluated, manager.t);
+    assert.match(hiText, /PM-KISAN|वयस्क किसान/);
+
+    await manager.setLanguage('pa');
+    const paText = formatLocalizedExplanation(evaluated, manager.t);
+    assert.match(paText, /PM-KISAN|ਬਾਲਗ ਕਿਸਾਨ/);
+  });
+
+  it('lazy-loads locale files on demand, updates <html lang>, and provides language announcement', async () => {
     const fetchedUrls = [];
     const locales = { en, hi, pa };
     const manager = createI18nManager(async (url) => {
@@ -81,20 +131,35 @@ describe('i18n translation files and lazy loader', () => {
       };
     });
 
+    const elements = new Map([
+      ['app-title', { textContent: '' }],
+      ['lang-label', { textContent: '' }],
+    ]);
+    const mockDoc = {
+      documentElement: { lang: 'en' },
+      title: '',
+      getElementById: (id) => elements.get(id) || null,
+    };
+
     await manager.setLanguage('en');
     assert.deepEqual(fetchedUrls, ['./i18n/en.json']);
-    assert.deepEqual(manager.getLoadedLanguages(), ['en']);
+    applyShellTranslations(manager.t, 'en', mockDoc);
+    assert.equal(mockDoc.documentElement.lang, 'en');
 
     await manager.setLanguage('hi');
     assert.deepEqual(fetchedUrls, ['./i18n/en.json', './i18n/hi.json']);
-    assert.equal(manager.getLanguage(), 'hi');
-    assert.equal(manager.t('app.title'), hi['app.title']);
+    applyShellTranslations(manager.t, 'hi', mockDoc);
+    assert.equal(mockDoc.documentElement.lang, 'hi');
+    assert.equal(elements.get('app-title').textContent, hi['app.title']);
+    assert.ok(manager.t('app.langChanged').includes('हिन्दी'));
 
     await manager.setLanguage('hi');
     assert.equal(fetchedUrls.length, 2, 'Cached locale should not be re-fetched');
 
     await manager.setLanguage('pa');
     assert.deepEqual(fetchedUrls, ['./i18n/en.json', './i18n/hi.json', './i18n/pa.json']);
-    assert.equal(manager.t('app.title'), pa['app.title']);
+    applyShellTranslations(manager.t, 'pa', mockDoc);
+    assert.equal(mockDoc.documentElement.lang, 'pa');
+    assert.ok(manager.t('app.langChanged').includes('ਪੰਜਾਬੀ'));
   });
 });

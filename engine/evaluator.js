@@ -78,23 +78,37 @@ function compareValue(actual, op, expected) {
 }
 
 /**
- * Deduplicates strings while preserving insertion order.
- * @param {string[]} items
- * @returns {string[]}
+ * Deduplicates items by a key selector while preserving insertion order.
+ * @template T
+ * @param {T[]} items
+ * @param {(item: T) => string} getKey
+ * @returns {T[]}
  */
-function uniqueStrings(items) {
-  return [...new Set(items)];
+function uniqueBy(items, getKey) {
+  const seen = new Set();
+  const out = [];
+  for (const item of items) {
+    const k = getKey(item);
+    if (!seen.has(k)) {
+      seen.add(k);
+      out.push(item);
+    }
+  }
+  return out;
 }
 
 /**
  * Evaluates a single leaf rule against a normalized profile.
  * @param {Record<string, unknown>} rule
  * @param {Record<string, unknown>} profile
- * @returns {{ outcome: string, matched: string[], unmet: string[], uncertain: Array<{label: string, reason: string}>, missingFields: string[] }}
+ * @param {string} schemeId
  */
-function evaluateLeafRule(rule, profile) {
+function evaluateLeafRule(rule, profile, schemeId) {
   const actual = profile[rule.field];
-  const label = rule.label || describeRule(rule);
+  const label = String(rule.label || describeRule(rule));
+  const ruleKey = rule.key ? `schemes.${schemeId}.rules.${rule.key}` : '';
+  const labelKey = ruleKey ? `${ruleKey}.label` : '';
+  const reasonKey = ruleKey && rule.certainty === 'maybe' ? `${ruleKey}.reason` : '';
 
   if (actual === null || actual === undefined) {
     return {
@@ -102,8 +116,10 @@ function evaluateLeafRule(rule, profile) {
       matched: [],
       unmet: [],
       uncertain:
-        rule.certainty === 'maybe' && rule.reason ? [{ label, reason: rule.reason }] : [],
-      missingFields: [rule.field],
+        rule.certainty === 'maybe' && rule.reason
+          ? [{ label, labelKey, reason: String(rule.reason), reasonKey }]
+          : [],
+      missingFields: [String(rule.field)],
     };
   }
 
@@ -112,7 +128,14 @@ function evaluateLeafRule(rule, profile) {
       outcome: 'uncertain',
       matched: [],
       unmet: [],
-      uncertain: [{ label, reason: rule.reason || label }],
+      uncertain: [
+        {
+          label,
+          labelKey,
+          reason: String(rule.reason || label),
+          reasonKey: reasonKey || labelKey,
+        },
+      ],
       missingFields: [],
     };
   }
@@ -121,7 +144,7 @@ function evaluateLeafRule(rule, profile) {
   if (passed) {
     return {
       outcome: 'matched',
-      matched: [label],
+      matched: [{ text: label, key: labelKey }],
       unmet: [],
       uncertain: [],
       missingFields: [],
@@ -131,7 +154,7 @@ function evaluateLeafRule(rule, profile) {
   return {
     outcome: 'unmet',
     matched: [],
-    unmet: [label],
+    unmet: [{ text: label, key: labelKey }],
     uncertain: [],
     missingFields: [],
   };
@@ -141,13 +164,26 @@ function evaluateLeafRule(rule, profile) {
  * Evaluates an AND-list (`allOf`) of rule nodes.
  * @param {Array<Record<string, unknown>>} nodes
  * @param {Record<string, unknown>} profile
+ * @param {string} schemeId
  */
-function evaluateAllOf(nodes, profile) {
-  const results = nodes.map((node) => evaluateRuleNode(node, profile));
-  const matched = uniqueStrings(results.flatMap((r) => r.matched));
-  const unmet = uniqueStrings(results.flatMap((r) => r.unmet));
-  const missingFields = uniqueStrings(results.flatMap((r) => r.missingFields));
-  const uncertain = results.flatMap((r) => r.uncertain);
+function evaluateAllOf(nodes, profile, schemeId) {
+  const results = nodes.map((node) => evaluateRuleNode(node, profile, schemeId));
+  const matched = uniqueBy(
+    results.flatMap((r) => r.matched),
+    (item) => item.key || item.text
+  );
+  const unmet = uniqueBy(
+    results.flatMap((r) => r.unmet),
+    (item) => item.key || item.text
+  );
+  const missingFields = uniqueBy(
+    results.flatMap((r) => r.missingFields),
+    (item) => item
+  );
+  const uncertain = uniqueBy(
+    results.flatMap((r) => r.uncertain),
+    (item) => item.reasonKey || item.reason
+  );
 
   let outcome = 'matched';
   if (unmet.length > 0) {
@@ -165,15 +201,19 @@ function evaluateAllOf(nodes, profile) {
  * Evaluates an OR-list (`anyOf`) of rule nodes.
  * @param {Array<Record<string, unknown>>} nodes
  * @param {Record<string, unknown>} profile
+ * @param {string} schemeId
  */
-function evaluateAnyOf(nodes, profile) {
-  const results = nodes.map((node) => evaluateRuleNode(node, profile));
+function evaluateAnyOf(nodes, profile, schemeId) {
+  const results = nodes.map((node) => evaluateRuleNode(node, profile, schemeId));
 
   const strictMatches = results.filter((r) => r.outcome === 'matched');
   if (strictMatches.length > 0) {
     return {
       outcome: 'matched',
-      matched: uniqueStrings(strictMatches.flatMap((r) => r.matched)),
+      matched: uniqueBy(
+        strictMatches.flatMap((r) => r.matched),
+        (item) => item.key || item.text
+      ),
       unmet: [],
       uncertain: [],
       missingFields: [],
@@ -188,17 +228,29 @@ function evaluateAnyOf(nodes, profile) {
     const possibleBranches = results.filter((r) => r.outcome !== 'unmet');
     return {
       outcome: best.outcome,
-      matched: uniqueStrings(possibleBranches.flatMap((r) => r.matched)),
+      matched: uniqueBy(
+        possibleBranches.flatMap((r) => r.matched),
+        (item) => item.key || item.text
+      ),
       unmet: [],
-      uncertain: possibleBranches.flatMap((r) => r.uncertain),
-      missingFields: uniqueStrings(possibleBranches.flatMap((r) => r.missingFields)),
+      uncertain: uniqueBy(
+        possibleBranches.flatMap((r) => r.uncertain),
+        (item) => item.reasonKey || item.reason
+      ),
+      missingFields: uniqueBy(
+        possibleBranches.flatMap((r) => r.missingFields),
+        (item) => item
+      ),
     };
   }
 
   return {
     outcome: 'unmet',
     matched: [],
-    unmet: uniqueStrings(results.flatMap((r) => r.unmet)),
+    unmet: uniqueBy(
+      results.flatMap((r) => r.unmet),
+      (item) => item.key || item.text
+    ),
     uncertain: [],
     missingFields: [],
   };
@@ -208,35 +260,98 @@ function evaluateAnyOf(nodes, profile) {
  * Recursively evaluates a declarative rule node.
  * @param {Record<string, unknown>} node
  * @param {Record<string, unknown>} profile
+ * @param {string} [schemeId]
  */
-export function evaluateRuleNode(node, profile) {
+export function evaluateRuleNode(node, profile, schemeId = '') {
   if (Array.isArray(node.allOf)) {
-    return evaluateAllOf(node.allOf, profile);
+    return evaluateAllOf(node.allOf, profile, schemeId);
   }
   if (Array.isArray(node.anyOf)) {
-    return evaluateAnyOf(node.anyOf, profile);
+    return evaluateAnyOf(node.anyOf, profile, schemeId);
   }
-  return evaluateLeafRule(node, profile);
+  return evaluateLeafRule(node, profile, schemeId);
 }
 
 /**
- * Builds a Grade 6-8 plain-language explanation for an evaluation outcome.
+ * Builds structured explanation descriptors (i18n message keys + params) for the UI.
  * @param {'eligible'|'maybe'|'not_eligible'} status
- * @param {{ matched: string[], unmet: string[], uncertain: Array<{label: string, reason: string}>, missingFields: string[] }} details
+ * @param {{ matched: Array<{text: string, key: string}>, unmet: Array<{text: string, key: string}>, uncertain: Array<{label: string, labelKey: string, reason: string, reasonKey: string}>, missingFields: string[] }} details
+ * @returns {Array<{ key: string, params: Record<string, unknown> }>}
+ */
+export function buildExplanationMessages(status, details) {
+  if (status === 'eligible') {
+    return [
+      {
+        key: 'explanation.eligible',
+        params: {
+          ruleKeys: details.matched.map((m) => m.key),
+          fallbackRules: details.matched.map((m) => m.text),
+        },
+      },
+    ];
+  }
+
+  if (status === 'not_eligible') {
+    return [
+      {
+        key: 'explanation.not_eligible',
+        params: {
+          ruleKeys: details.unmet.map((u) => u.key),
+          fallbackRules: details.unmet.map((u) => u.text),
+        },
+      },
+    ];
+  }
+
+  const messages = [];
+  if (details.matched.length > 0) {
+    messages.push({
+      key: 'explanation.maybe_matched',
+      params: {
+        ruleKeys: details.matched.map((m) => m.key),
+        fallbackRules: details.matched.map((m) => m.text),
+      },
+    });
+  }
+  if (details.missingFields.length > 0) {
+    messages.push({
+      key: 'explanation.maybe_missing',
+      params: {
+        fieldKeys: details.missingFields.map((f) => `fields.${f}`),
+        fallbackFields: details.missingFields.map((f) => FIELD_LABELS[f] || f),
+      },
+    });
+  }
+  if (details.uncertain.length > 0) {
+    messages.push({
+      key: 'explanation.maybe_verify',
+      params: {
+        reasonKeys: details.uncertain.map((u) => u.reasonKey),
+        fallbackReasons: details.uncertain.map((u) => u.reason),
+      },
+    });
+  }
+  return messages;
+}
+
+/**
+ * Builds a plain-English fallback explanation string from structured evaluation details.
+ * @param {'eligible'|'maybe'|'not_eligible'} status
+ * @param {{ matched: Array<{text: string, key: string}>, unmet: Array<{text: string, key: string}>, uncertain: Array<{label: string, reason: string}>, missingFields: string[] }} details
  * @returns {string}
  */
 export function buildExplanation(status, details) {
   if (status === 'eligible') {
-    return `You match all checked rules: ${details.matched.join('; ')}.`;
+    return `You match all checked rules: ${details.matched.map((m) => m.text).join('; ')}.`;
   }
 
   if (status === 'not_eligible') {
-    return `Not a match right now because: ${details.unmet.join('; ')}.`;
+    return `Not a match right now because: ${details.unmet.map((u) => u.text).join('; ')}.`;
   }
 
   const parts = [];
   if (details.matched.length > 0) {
-    parts.push(`You match: ${details.matched.join('; ')}.`);
+    parts.push(`You match: ${details.matched.map((m) => m.text).join('; ')}.`);
   }
   if (details.missingFields.length > 0) {
     const names = details.missingFields.map((f) => FIELD_LABELS[f] || f);
@@ -257,7 +372,7 @@ export function buildExplanation(status, details) {
  * @returns {Record<string, any>}
  */
 export function evaluateScheme(scheme, profile) {
-  const result = evaluateAllOf(scheme.eligibility.rules, profile);
+  const result = evaluateAllOf(scheme.eligibility.rules, profile, scheme.id);
 
   let status = 'eligible';
   if (result.outcome === 'unmet') {
@@ -266,16 +381,17 @@ export function evaluateScheme(scheme, profile) {
     status = 'maybe';
   }
 
-  const explanation = buildExplanation(status, result);
-
   return {
     scheme,
     status,
-    matchedRules: result.matched,
-    unmetRules: result.unmet,
+    matchedRules: result.matched.map((m) => m.text),
+    matchedRuleKeys: result.matched.map((m) => m.key),
+    unmetRules: result.unmet.map((u) => u.text),
+    unmetRuleKeys: result.unmet.map((u) => u.key),
     uncertainRules: result.uncertain,
     missingFields: result.missingFields,
-    explanation,
+    explanationMessages: buildExplanationMessages(status, result),
+    explanation: buildExplanation(status, result),
   };
 }
 
