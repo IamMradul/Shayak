@@ -4,7 +4,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { resolve, dirname, posix as pathPosix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { createAppServer, resolveSafePath } from '../server.js';
+import handleRequest, { createAppServer, resolveSafePath } from '../server.js';
 import { answerQuestionFromSchemes } from '../engine/qa.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -273,5 +273,50 @@ describe('Security and safe rendering checks', () => {
     } finally {
       await new Promise((resolvePromise) => server.close(resolvePromise));
     }
+  });
+
+  it('supports serverless handleRequest invocations, rewritten paths, and pre-parsed req.body', async () => {
+    const invoke = async (reqOverrides, opts) => {
+      let statusCode = 0;
+      let headers = {};
+      let body = '';
+      const res = {
+        writeHead(code, hdrs) {
+          statusCode = code;
+          headers = hdrs;
+        },
+        end(chunk) {
+          body = chunk ? String(chunk) : '';
+        },
+      };
+      await handleRequest(reqOverrides, res, opts);
+      return { statusCode, headers, body };
+    };
+
+    const home = await invoke({ method: 'GET', url: '/api/index?__sahayak_path=/' });
+    assert.equal(home.statusCode, 200);
+    assert.match(home.body, /Sahayak/);
+
+    const blocked = await invoke({
+      method: 'GET',
+      url: '/api/index?__sahayak_path=/server.js',
+    });
+    assert.equal(blocked.statusCode, 404);
+
+    const qaOk = await invoke(
+      { method: 'POST', url: '/api/qa', body: { question: 'PM-KISAN' } },
+      { qaEnabled: true }
+    );
+    assert.equal(qaOk.statusCode, 200);
+
+    const qaTooBig = await invoke(
+      {
+        method: 'POST',
+        url: '/api/qa',
+        body: { question: 'a'.repeat(20000) },
+      },
+      { qaEnabled: true }
+    );
+    assert.equal(qaTooBig.statusCode, 413);
   });
 });

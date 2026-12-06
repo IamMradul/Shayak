@@ -3,13 +3,16 @@
  */
 
 import http from 'node:http';
+import { existsSync } from 'node:fs';
 import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { answerQuestionFromSchemes } from './engine/qa.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const ROOT_DIR = path.resolve(__dirname);
+const ROOT_DIR = existsSync(path.join(__dirname, 'index.html'))
+  ? path.resolve(__dirname)
+  : path.resolve(process.cwd());
 const PORT = Number(process.env.PORT) || 3000;
 const QA_ENABLED = process.env.ENABLE_QA === 'true';
 const MAX_BODY_BYTES = 16 * 1024;
@@ -97,6 +100,16 @@ export function resolveSafePath(requestPathname) {
  * @returns {Promise<string>}
  */
 function readLimitedBody(req) {
+  if (req.body !== undefined) {
+    const serialized = typeof req.body === 'string' ? req.body : JSON.stringify(req.body);
+    if (Buffer.byteLength(serialized, 'utf8') > MAX_BODY_BYTES) {
+      const err = new Error('Payload too large');
+      err.statusCode = 413;
+      return Promise.reject(err);
+    }
+    return Promise.resolve(serialized);
+  }
+
   return new Promise((resolvePromise, rejectPromise) => {
     let totalBytes = 0;
     let settled = false;
@@ -192,104 +205,120 @@ async function handleQaQuestion(question, schemes) {
 }
 
 /**
- * Creates the HTTP server instance.
+ * Handles an incoming HTTP request (used by both local http.Server and Vercel serverless).
+ * @param {http.IncomingMessage} req
+ * @param {http.ServerResponse} res
  * @param {{ qaEnabled?: boolean }} [options]
- * @returns {http.Server}
  */
-export function createAppServer({ qaEnabled = QA_ENABLED } = {}) {
-  return http.createServer(async (req, res) => {
-    const method = req.method || 'GET';
-    const parsedUrl = new URL(req.url || '/', 'http://localhost');
+export async function handleRequest(req, res, { qaEnabled = QA_ENABLED } = {}) {
+  const method = req.method || 'GET';
+  const parsedUrl = new URL(req.url || '/', 'http://localhost');
+  const rewrittenPath = parsedUrl.searchParams.get('__sahayak_path');
+  const pathname = rewrittenPath
+    ? rewrittenPath.startsWith('/')
+      ? rewrittenPath
+      : `/${rewrittenPath}`
+    : parsedUrl.pathname;
 
-    if (method === 'GET' && parsedUrl.pathname === '/favicon.ico') {
-      res.writeHead(204, SECURITY_HEADERS);
-      res.end();
-      return;
-    }
+  if (method === 'GET' && pathname === '/favicon.ico') {
+    res.writeHead(204, SECURITY_HEADERS);
+    res.end();
+    return;
+  }
 
-    if (method === 'GET' && parsedUrl.pathname === '/api/config') {
+  if (method === 'GET' && pathname === '/api/config') {
+    sendResponse(
+      res,
+      200,
+      'application/json; charset=utf-8',
+      JSON.stringify({ qaEnabled })
+    );
+    return;
+  }
+
+  if (method === 'POST' && pathname === '/api/qa') {
+    if (!qaEnabled) {
       sendResponse(
         res,
-        200,
+        403,
         'application/json; charset=utf-8',
-        JSON.stringify({ qaEnabled })
+        JSON.stringify({ error: 'Q&A feature is disabled.' })
       );
       return;
     }
 
-    if (method === 'POST' && parsedUrl.pathname === '/api/qa') {
-      if (!qaEnabled) {
-        sendResponse(
-          res,
-          403,
-          'application/json; charset=utf-8',
-          JSON.stringify({ error: 'Q&A feature is disabled.' })
-        );
-        return;
-      }
-
-      try {
-        const rawBody = await readLimitedBody(req);
-        const body = JSON.parse(rawBody);
-        const question = typeof body?.question === 'string' ? body.question.trim() : '';
-        if (!question || question.length > 500) {
-          sendResponse(
-            res,
-            400,
-            'application/json; charset=utf-8',
-            JSON.stringify({ error: 'Question must be 1 to 500 characters.' })
-          );
-          return;
-        }
-
-        const schemesRaw = await readFile(
-          path.join(ROOT_DIR, 'data', 'schemes.json'),
-          'utf8'
-        );
-        const schemes = JSON.parse(schemesRaw);
-        const reply = await handleQaQuestion(question, schemes);
-        sendResponse(res, 200, 'application/json; charset=utf-8', JSON.stringify(reply));
-      } catch (err) {
-        const status = err?.statusCode === 413 ? 413 : 400;
-        sendResponse(
-          res,
-          status,
-          'application/json; charset=utf-8',
-          JSON.stringify({
-            error: status === 413 ? 'Request too large.' : 'Invalid request.',
-          }),
-          status === 413 ? { Connection: 'close' } : {}
-        );
-      }
-      return;
-    }
-
-    if (method !== 'GET' && method !== 'HEAD') {
-      sendResponse(res, 405, 'text/plain; charset=utf-8', 'Method Not Allowed');
-      return;
-    }
-
-    const filePath = resolveSafePath(parsedUrl.pathname);
-    if (!filePath) {
-      sendResponse(res, 404, 'text/plain; charset=utf-8', 'Not Found');
-      return;
-    }
-
     try {
-      const info = await stat(filePath);
-      if (!info.isFile()) {
-        sendResponse(res, 404, 'text/plain; charset=utf-8', 'Not Found');
+      const rawBody = await readLimitedBody(req);
+      const body = JSON.parse(rawBody);
+      const question = typeof body?.question === 'string' ? body.question.trim() : '';
+      if (!question || question.length > 500) {
+        sendResponse(
+          res,
+          400,
+          'application/json; charset=utf-8',
+          JSON.stringify({ error: 'Question must be 1 to 500 characters.' })
+        );
         return;
       }
-      const ext = path.extname(filePath);
-      const mime = MIME_TYPES[ext] || 'application/octet-stream';
-      const content = method === 'HEAD' ? '' : await readFile(filePath);
-      sendResponse(res, 200, mime, content);
-    } catch {
-      sendResponse(res, 404, 'text/plain; charset=utf-8', 'Not Found');
+
+      const schemesRaw = await readFile(
+        path.join(ROOT_DIR, 'data', 'schemes.json'),
+        'utf8'
+      );
+      const schemes = JSON.parse(schemesRaw);
+      const reply = await handleQaQuestion(question, schemes);
+      sendResponse(res, 200, 'application/json; charset=utf-8', JSON.stringify(reply));
+    } catch (err) {
+      const status = err?.statusCode === 413 ? 413 : 400;
+      sendResponse(
+        res,
+        status,
+        'application/json; charset=utf-8',
+        JSON.stringify({
+          error: status === 413 ? 'Request too large.' : 'Invalid request.',
+        }),
+        status === 413 ? { Connection: 'close' } : {}
+      );
     }
-  });
+    return;
+  }
+
+  if (method !== 'GET' && method !== 'HEAD') {
+    sendResponse(res, 405, 'text/plain; charset=utf-8', 'Method Not Allowed');
+    return;
+  }
+
+  const filePath = resolveSafePath(pathname);
+  if (!filePath) {
+    sendResponse(res, 404, 'text/plain; charset=utf-8', 'Not Found');
+    return;
+  }
+
+  try {
+    const info = await stat(filePath);
+    if (!info.isFile()) {
+      sendResponse(res, 404, 'text/plain; charset=utf-8', 'Not Found');
+      return;
+    }
+    const ext = path.extname(filePath);
+    const mime = MIME_TYPES[ext] || 'application/octet-stream';
+    const content = method === 'HEAD' ? '' : await readFile(filePath);
+    sendResponse(res, 200, mime, content);
+  } catch {
+    sendResponse(res, 404, 'text/plain; charset=utf-8', 'Not Found');
+  }
 }
+
+/**
+ * Creates the HTTP server instance.
+ * @param {{ qaEnabled?: boolean }} [options]
+ * @returns {http.Server}
+ */
+export function createAppServer(options = {}) {
+  return http.createServer((req, res) => handleRequest(req, res, options));
+}
+
+export default handleRequest;
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const server = createAppServer();
