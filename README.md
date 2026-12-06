@@ -12,17 +12,17 @@ Millions of eligible citizens miss out on social pensions, scholarships, health 
 
 ## Challenge Expectations & Evaluation Criteria Mapping
 
-| Expectation / Criterion     | How Sahayak Delivers                                                                                                                                                                                                                         | Implementing Files                                                                                                                                                                                                                                                 |
-| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Smart Assistant**         | Guided 8-step questionnaire (one question at a time, Back, Skip, progress indicator) plus optional feature-flagged `schemes.json`-only Q&A                                                                                                   | [index.html](index.html), [ui/wizard.js](ui/wizard.js), [engine/qa.js](engine/qa.js)                                                                                                                                                                               |
-| **Context-Based Decisions** | Declarative JSON rules evaluated against 8 citizen fields (`age`, `gender`, `state`, `occupation`, `annual_income`, `social_category`, `disability_status`, `student_status`), returning `eligible`, `maybe`, or `not_eligible` with reasons | [data/schemes.json](data/schemes.json), [engine/evaluator.js](engine/evaluator.js), [engine/ranker.js](engine/ranker.js)                                                                                                                                           |
-| **Real-World Usability**    | 17 verified Central + Punjab schemes, ranked cards, filters, interactive document checklist, printable summary, English/Hindi/Punjabi UI, official links, clear disclaimer                                                                   | [ui/results.js](ui/results.js), [i18n/en.json](i18n/en.json), [i18n/hi.json](i18n/hi.json), [i18n/pa.json](i18n/pa.json)                                                                                                                                           |
-| **Code Quality**            | Modular `engine/`, `ui/`, `data/`, `i18n/`, `tests/` split, pure functions, JSDoc on exported APIs, ESLint + Prettier enforced                                                                                                               | [eslint.config.js](eslint.config.js), [.prettierrc.json](.prettierrc.json), [package.json](package.json)                                                                                                                                                           |
-| **Security**                | Strict CSP, security headers, path-traversal blocking, `textContent`-only DOM rendering, zero client persistence/logging, server-side Q&A proxy cap (`413`)                                                                                  | [server.js](server.js), [ui/dom.js](ui/dom.js), [SECURITY.md](SECURITY.md), [tests/security.test.js](tests/security.test.js)                                                                                                                                       |
-| **Efficiency**              | Zero runtime dependencies, vanilla ES modules, lazy-loaded locale JSONs cached in memory, compact repo under 1 MB                                                                                                                            | [package.json](package.json), [i18n/loader.js](i18n/loader.js)                                                                                                                                                                                                     |
-| **Testing**                 | 33 automated tests covering validator, boundary rules, immutability, ranker determinism, schema validation, i18n parity, WCAG contrast, and security                                                                                         | [tests/engine.test.js](tests/engine.test.js), [tests/schemes.schema.test.js](tests/schemes.schema.test.js), [tests/i18n.test.js](tests/i18n.test.js), [tests/accessibility.test.js](tests/accessibility.test.js), [tests/security.test.js](tests/security.test.js) |
-| **Accessibility**           | Semantic HTML, skip link, heading focus management, ARIA live announcements, >= 4.5:1 text & >= 3:1 UI contrast, >= 44 px targets, 320 px / 200% zoom, `prefers-reduced-motion`                                                              | [index.html](index.html), [ui/styles.css](ui/styles.css), [ui/wizard.js](ui/wizard.js), [ui/app.js](ui/app.js)                                                                                                                                                     |
-| **Problem Alignment**       | Conservative `"maybe"` marking for BPL/SECC/land/certificate checks instead of guessing, plain Grade 6-8 explanations, `last_verified` + `source_url` per scheme                                                                             | [data/schemes.json](data/schemes.json), [data/schema.js](data/schema.js)                                                                                                                                                                                           |
+| Expectation / Criterion     | How Sahayak Delivers                                                                                                                                                                                                                         | Implementing Files                                                                                                                                                                                                                                                                                       |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Smart Assistant**         | Guided 8-step questionnaire (one question at a time, Back, Skip, progress indicator) plus optional feature-flagged `schemes.json`-only Q&A                                                                                                   | [index.html](index.html), [ui/wizard.js](ui/wizard.js), [engine/qa.js](engine/qa.js)                                                                                                                                                                                                                     |
+| **Context-Based Decisions** | Declarative JSON rules evaluated against 8 citizen fields (`age`, `gender`, `state`, `occupation`, `annual_income`, `social_category`, `disability_status`, `student_status`), returning `eligible`, `maybe`, or `not_eligible` with reasons | [data/schemes.json](data/schemes.json), [engine/evaluator.js](engine/evaluator.js), [engine/ranker.js](engine/ranker.js)                                                                                                                                                                                 |
+| **Real-World Usability**    | 17 verified Central + Punjab schemes, ranked cards, filters, interactive document checklist, printable summary, English/Hindi/Punjabi UI, official links, clear disclaimer                                                                   | [ui/results.js](ui/results.js), [i18n/en.json](i18n/en.json), [i18n/hi.json](i18n/hi.json), [i18n/pa.json](i18n/pa.json)                                                                                                                                                                                 |
+| **Code Quality**            | Modular `server/`, `engine/`, `ui/`, `data/`, `i18n/`, `tests/` split, small single-purpose helpers, JSDoc, ESLint + Prettier enforced                                                                                                       | [eslint.config.js](eslint.config.js), [.prettierrc.json](.prettierrc.json), [package.json](package.json)                                                                                                                                                                                                 |
+| **Security**                | Strict CSP, security headers, path-traversal blocking, `textContent`-only DOM rendering, zero client persistence/logging, server-side Q&A proxy cap (`413`)                                                                                  | [server.js](server.js), [server/headers.js](server/headers.js), [server/static.js](server/static.js), [server/qa-route.js](server/qa-route.js), [ui/dom.js](ui/dom.js), [SECURITY.md](SECURITY.md), [tests/security.test.js](tests/security.test.js)                                                     |
+| **Efficiency**              | Zero runtime dependencies, vanilla ES modules, lazy-loaded locale JSONs cached in memory, compact repo under 1 MB                                                                                                                            | [package.json](package.json), [i18n/loader.js](i18n/loader.js)                                                                                                                                                                                                                                           |
+| **Testing**                 | 40 automated tests covering validator, boundary rules, immutability, ranker determinism, schema validation, i18n parity, WCAG contrast, UI rendering, and security                                                                           | [tests/engine.test.js](tests/engine.test.js), [tests/schemes.schema.test.js](tests/schemes.schema.test.js), [tests/i18n.test.js](tests/i18n.test.js), [tests/accessibility.test.js](tests/accessibility.test.js), [tests/security.test.js](tests/security.test.js), [tests/ui.test.js](tests/ui.test.js) |
+| **Accessibility**           | Semantic HTML, skip link, heading focus management, ARIA live announcements, >= 4.5:1 text & >= 3:1 UI contrast, >= 44 px targets, 320 px / 200% zoom, `prefers-reduced-motion`                                                              | [index.html](index.html), [ui/styles.css](ui/styles.css), [ui/wizard.js](ui/wizard.js), [ui/app.js](ui/app.js)                                                                                                                                                                                           |
+| **Problem Alignment**       | Conservative `"maybe"` marking for BPL/SECC/land/certificate checks instead of guessing, plain Grade 6-8 explanations, `last_verified` + `source_url` per scheme                                                                             | [data/schemes.json](data/schemes.json), [data/schema.js](data/schema.js)                                                                                                                                                                                                                                 |
 
 ---
 
@@ -78,7 +78,11 @@ sahayak/
 ├── package.json                 # Zero runtime deps; scripts & Node >=18 engine
 ├── package-lock.json            # Locked devDependency tree
 ├── SECURITY.md                  # Detailed security controls & file map
-├── server.js                    # Zero-dep HTTP server, security headers, safe paths, Q&A proxy
+├── server.js                    # Zero-dep HTTP entry point, /api/config, and route dispatch
+├── server/
+│   ├── headers.js               # CSP, security response headers, and JSON/text helpers
+│   ├── static.js                # Directory/extension allowlist, TRACED_ASSET_PATHS, static serving
+│   └── qa-route.js              # Feature-flagged /api/qa handler, 16 KB cap, optional LLM proxy
 ├── data/
 │   ├── schema.js                # Declarative schema & dataset validator
 │   └── schemes.json             # 17 verified schemes (12 Central + 5 Punjab)
@@ -100,10 +104,11 @@ sahayak/
 │   └── wizard.js                # Guided 8-step questionnaire & heading focus management
 └── tests/
     ├── accessibility.test.js    # WCAG AA contrast ratios, reduced-motion, 44px target checks
-    ├── engine.test.js           # Validator, boundary rules, immutability, ranker tests
+    ├── engine.test.js           # Validator, boundary rules, immutability, ranker & Q&A tests
     ├── i18n.test.js             # Full key/placeholder parity across en, hi, pa & lazy loading
     ├── schemes.schema.test.js   # Dataset schema, HTTPS URLs, invalid-scheme rejection tests
-    └── security.test.js         # No innerHTML/storage/logs, path traversal, headers, 405/413
+    ├── security.test.js         # No innerHTML/storage/logs, traversal, server modules, 405/413
+    └── ui.test.js               # Pure-JS mock DOM tests for dom.js, wizard.js, results.js, app.js
 ```
 
 ### Worked Example Profiles (Actual Engine Output)
@@ -162,7 +167,7 @@ To optionally enable the `schemes.json`-only Q&A box (off by default), copy `.en
 
 ### Automated Verification Output
 
-#### `npm test` (34/34 passed across 7 suites)
+#### `npm test` (40/40 passed across 8 suites)
 
 ```text
 > sahayak@1.0.0 test
@@ -172,15 +177,16 @@ TAP version 13
 ok 1 - Accessibility color contrast and CSS safeguards (3/3 passed)
 ok 2 - Input validator (4/4 passed)
 ok 3 - Eligibility evaluator boundary and edge cases (10/10 passed)
-ok 4 - Ranker and filter helpers (3/3 passed)
+ok 4 - Ranker and filter helpers (4/4 passed)
 ok 5 - i18n translation files and lazy loader (4/4 passed)
 ok 6 - schemes.json dataset validation (4/4 passed)
-ok 7 - Security and safe rendering checks (6/6 passed)
-# tests 34
-# suites 7
-# pass 34
+ok 7 - Security and safe rendering checks (8/8 passed)
+ok 8 - UI DOM helpers, wizard renderer, and results view (3/3 passed)
+# tests 40
+# suites 8
+# pass 40
 # fail 0
-# duration_ms 215.712
+# duration_ms 238.526
 ```
 
 #### `npm run test:coverage`
@@ -188,17 +194,24 @@ ok 7 - Security and safe rendering checks (6/6 passed)
 ```text
 file                    | line % | branch % | funcs %
 ------------------------|--------|----------|--------
-data/schema.js          |  99.21 |    98.97 |  100.00
-engine/evaluator.js     |  94.95 |    87.60 |   94.92
-engine/qa.js            |  86.03 |    61.90 |   88.89
-engine/ranker.js        | 100.00 |    84.00 |  100.00
-engine/validator.js     |  95.58 |    93.55 |  100.00
+data/schema.js          |  99.19 |    99.00 |  100.00
+engine/evaluator.js     |  99.11 |    93.66 |  100.00
+engine/qa.js            |  98.53 |    83.33 |   88.89
+engine/ranker.js        | 100.00 |    87.50 |  100.00
+engine/validator.js     |  97.59 |    98.41 |  100.00
 i18n/loader.js          |  97.67 |    57.14 |   66.67
-server.js               |  79.26 |    84.21 |   78.57
-all files               |  73.90 |    87.78 |   89.86
+server.js               |  93.83 |    82.61 |   80.00
+server/headers.js       | 100.00 |   100.00 |  100.00
+server/qa-route.js      | 100.00 |    93.48 |  100.00
+server/static.js        |  95.87 |    86.11 |  100.00
+ui/app.js               |  23.43 |    71.43 |   16.67
+ui/dom.js               | 100.00 |   100.00 |  100.00
+ui/results.js           |  99.36 |    71.83 |  100.00
+ui/wizard.js            | 100.00 |    86.21 |  100.00
+all files               |  90.80 |    90.45 |   95.58
 ```
 
-_(Browser DOM rendering modules in `ui/` are verified via Lighthouse, CSP/DOM static security tests, and pure helper unit tests rather than JSDOM.)_
+_(UI modules `ui/dom.js`, `ui/wizard.js`, `ui/results.js`, and `applyShellTranslations` in `ui/app.js` are tested via pure-JS mock DOM tests in `tests/ui.test.js`, alongside Lighthouse accessibility/best-practices and CSP static security audits.)_
 
 #### `npm run lint` and `npm run format:check`
 
