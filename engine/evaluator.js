@@ -123,6 +123,17 @@ function evaluateLeafRule(rule, profile, schemeId) {
     };
   }
 
+  const passed = compareValue(actual, rule.op, rule.value);
+  if (!passed) {
+    return {
+      outcome: 'unmet',
+      matched: [],
+      unmet: [{ text: label, key: labelKey }],
+      uncertain: [],
+      missingFields: [],
+    };
+  }
+
   if (rule.certainty === 'maybe') {
     return {
       outcome: 'uncertain',
@@ -140,21 +151,10 @@ function evaluateLeafRule(rule, profile, schemeId) {
     };
   }
 
-  const passed = compareValue(actual, rule.op, rule.value);
-  if (passed) {
-    return {
-      outcome: 'matched',
-      matched: [{ text: label, key: labelKey }],
-      unmet: [],
-      uncertain: [],
-      missingFields: [],
-    };
-  }
-
   return {
-    outcome: 'unmet',
-    matched: [],
-    unmet: [{ text: label, key: labelKey }],
+    outcome: 'matched',
+    matched: [{ text: label, key: labelKey }],
+    unmet: [],
     uncertain: [],
     missingFields: [],
   };

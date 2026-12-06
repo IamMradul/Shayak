@@ -237,6 +237,22 @@ describe('Eligibility evaluator boundary and edge cases', () => {
     assert.equal(age70Plus.status, 'eligible');
   });
 
+  it('marks schemes "not_eligible" when a certainty "maybe" rule fails its base condition', () => {
+    const nonDisabled = evaluateScheme(byId['punjab-disability-pension'], {
+      state: 'punjab',
+      disability_status: false,
+      age: 30,
+      annual_income: 40000,
+    });
+    assert.equal(nonDisabled.status, 'not_eligible');
+
+    const nonArtisan = evaluateScheme(byId['pm-vishwakarma'], {
+      age: 30,
+      occupation: 'farmer',
+    });
+    assert.equal(nonArtisan.status, 'not_eligible');
+  });
+
   it('rejects invalid profiles in evaluateAllSchemes and handles multiple matches cleanly', () => {
     const bad = evaluateAllSchemes(schemes, { age: -5 });
     assert.equal(bad.valid, false);

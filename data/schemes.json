@@ -26,8 +26,8 @@
         {
           "key": "tax_proxy",
           "field": "annual_income",
-          "op": "lte",
-          "value": 500000,
+          "op": "gte",
+          "value": 0,
           "certainty": "maybe",
           "label": "non-income-tax-payer proxy",
           "reason": "PM-KISAN has no fixed income cap, but excludes income-tax payers, government officers, and institutional landholders, and requires cultivable land in your name."
@@ -262,7 +262,7 @@
           "key": "income_housing_check",
           "field": "annual_income",
           "op": "lte",
-          "value": 600000,
+          "value": 900000,
           "certainty": "maybe",
           "label": "PMAY income / housing deprivation check",
           "reason": "PMAY-U covers EWS (up to Rs. 3 lakh), LIG (up to Rs. 6 lakh), and MIG (up to Rs. 9 lakh in PMAY-U 2.0); PMAY-G uses rural SECC-2011 housing data."
@@ -359,7 +359,7 @@
           "key": "income_merit_check",
           "field": "annual_income",
           "op": "lte",
-          "value": 450000,
+          "value": 800000,
           "certainty": "maybe",
           "label": "family income and Class 12 merit check",
           "reason": "Guidelines cite Rs. 4.5 lakh (updated up to Rs. 8 lakh in some recent cycles); you must also score above the 80th percentile in Class 12 and be in a regular college course."

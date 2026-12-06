@@ -219,6 +219,20 @@ describe('Security and safe rendering checks', () => {
       });
       assert.equal(okRes.status, 200);
 
+      const emptyQRes = await fetch(`${baseUrl}/api/qa`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ question: '   ' }),
+      });
+      assert.equal(emptyQRes.status, 400);
+
+      const badJsonRes = await fetch(`${baseUrl}/api/qa`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: '{invalid-json',
+      });
+      assert.equal(badJsonRes.status, 400);
+
       const bigBody = JSON.stringify({ question: 'a'.repeat(20000) });
       const bigRes = await fetch(`${baseUrl}/api/qa`, {
         method: 'POST',
@@ -226,6 +240,36 @@ describe('Security and safe rendering checks', () => {
         body: bigBody,
       });
       assert.equal(bigRes.status, 413);
+    } finally {
+      await new Promise((resolvePromise) => server.close(resolvePromise));
+    }
+  });
+
+  it('handles HTTP error paths, HEAD, favicon, 405, and malformed URLs cleanly', async () => {
+    const server = createAppServer();
+    await new Promise((resolvePromise) => server.listen(0, '127.0.0.1', resolvePromise));
+    const address = server.address();
+    const baseUrl = `http://127.0.0.1:${address.port}`;
+
+    try {
+      const headRes = await fetch(`${baseUrl}/`, { method: 'HEAD' });
+      assert.equal(headRes.status, 200);
+      assert.equal(await headRes.text(), '');
+
+      const favRes = await fetch(`${baseUrl}/favicon.ico`);
+      assert.equal(favRes.status, 204);
+
+      const methodRes = await fetch(`${baseUrl}/`, { method: 'PUT' });
+      assert.equal(methodRes.status, 405);
+
+      const missingRes = await fetch(`${baseUrl}/ui/nonexistent-file.js`);
+      assert.equal(missingRes.status, 404);
+
+      const dirRes = await fetch(`${baseUrl}/ui/`);
+      assert.equal(dirRes.status, 404);
+
+      const badEncodingRes = await fetch(`${baseUrl}/%E0%A4%A`);
+      assert.equal(badEncodingRes.status, 404);
     } finally {
       await new Promise((resolvePromise) => server.close(resolvePromise));
     }

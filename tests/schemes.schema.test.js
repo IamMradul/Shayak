@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { validateSchemesDataset } from '../data/schema.js';
+import { validateScheme, validateSchemesDataset } from '../data/schema.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const SCHEMES_PATH = resolve(__dirname, '../data/schemes.json');
@@ -40,5 +40,66 @@ describe('schemes.json dataset validation', () => {
         `${scheme.id}: source_url must start with https://`
       );
     }
+  });
+
+  it('rejects malformed datasets, duplicate ids, and invalid scheme fields', () => {
+    assert.equal(validateSchemesDataset('not-an-array').valid, false);
+    assert.equal(validateSchemesDataset([]).valid, false);
+
+    const dupSet = Array.from({ length: 15 }, () => ({ ...schemes[0] }));
+    const dupRes = validateSchemesDataset(dupSet);
+    assert.equal(dupRes.valid, false);
+    assert.ok(dupRes.errors.some((e) => e.includes('Duplicate scheme id')));
+
+    assert.ok(validateScheme(null, 0).length > 0);
+    assert.ok(validateScheme([], 0).length > 0);
+
+    const badScheme = {
+      id: 'Bad ID',
+      name: '',
+      benefit: '   ',
+      scope: 'local',
+      state: '',
+      category: 'unknown',
+      benefit_score: 500,
+      eligibility: {
+        rules: [
+          'not-an-object',
+          { anyOf: [] },
+          { allOf: [] },
+          {
+            key: 'BadKey',
+            field: 'nope',
+            op: 'regex',
+            certainty: 'guess',
+          },
+          {
+            key: 'in_non_arr',
+            field: 'age',
+            op: 'in',
+            value: 'farmer',
+            certainty: 'maybe',
+          },
+          {
+            key: 'gte_non_num',
+            field: 'age',
+            op: 'gte',
+            value: '18',
+          },
+        ],
+      },
+      required_documents: [],
+      application_steps: [''],
+      official_url: 'http://insecure.example.com',
+      source_url: 'not-a-url',
+      last_verified: '06-12-2026',
+    };
+
+    const errs = validateScheme(badScheme, 0);
+    assert.ok(errs.length >= 15);
+    assert.ok(validateScheme({ ...schemes[0], eligibility: {} }, 0).length > 0);
+    assert.ok(
+      validateScheme({ ...schemes[0], eligibility: { rules: [] } }, 0).length > 0
+    );
   });
 });

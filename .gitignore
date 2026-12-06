@@ -3,3 +3,9 @@ node_modules/
 .DS_Store
 coverage/
 *.log
+*.report.json
+*.report.html
+lighthouse-*.json
+lighthouse-*.html
+.lighthouseci/
+
